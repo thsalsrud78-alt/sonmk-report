@@ -61,12 +61,16 @@
   .done b{font-size:18px;color:#fff}.done span{font-size:13.5px;color:#DFDEDD}
   .ok-t{color:var(--ink)}
   #upList{margin:8px 0 4px}
+  .quizgo{display:flex;flex-direction:column;gap:2px;margin:12px 0 0;padding:12px 14px;background:var(--or,#E2511C);color:#fff;text-decoration:none}
+  .quizgo b{font-size:17px}.quizgo span{font-size:13.5px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="rh"><span>손민경 국어</span><span>학습 리포트</span></div>
   <div id="demoNote" class="demo" hidden>체험 모드 화면입니다. <a href="admin.html">관리 페이지</a>에서 시험·명단을 넣고 채점하면 여기서 볼 수 있습니다.</div>
+
+  <a id="quizGo" class="quizgo" hidden><b>모닝크루 · 오늘의 퀴즈</b><span>읽기 자료를 읽었다면 OX 퀴즈로 출석 체크 →</span></a>
 
   <section id="upBox" class="up" hidden>
     <h2>과제 OMR 제출</h2>
@@ -212,6 +216,7 @@ async function initUpload() {
   const db = await store();
   const me = await db.getStudent(token).catch(() => null);
   if (!me) return;
+  if (me.groups.includes('모닝')) { const q = $('quizGo'); q.href = 'quiz.html' + location.search + location.hash; q.hidden = false; }
   const LBL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반' };
   const tests = (await Promise.all(me.groups.map(g => db.listOpen(g).then(ts => ts.map(t => ({ ...t, group: g, label: `${LBL[g]} ${t.title}` }))).catch(() => [])))).flat();
   if (!tests.length) return;

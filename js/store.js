@@ -49,6 +49,15 @@ function demoStore() {
     async getReport(id) { return get('reports', {})[id] || null; },
     async getConf() { return get('conf', {}); },
     async saveConf(c) { put('conf', c); },
+    // 모닝크루 퀴즈 게임 (quiz.html이 같은 저장소를 읽는다)
+    async getCrewConfig() { return get('crewConfig', {}); },
+    async saveCrewConfig(c) { put('crewConfig', c); },
+    async getCrewQuiz(id) { return get('crewQuiz', {})[id] || null; },
+    async saveCrewQuiz(id, data) { const a = get('crewQuiz', {}); if (data) a[id] = data; else delete a[id]; put('crewQuiz', a); },
+    async saveCrewIds(map) { put('crewIds', map); },
+    async listCrew() { return Object.entries(get('crew', {})).map(([id, v]) => ({ id, ...v })); },
+    async setCrewDays(pid, days) { const c = get('crew', {}); if (c[pid]) { c[pid].days = days; put('crew', c); } },
+    async resetCrewNick(pid) { const c = get('crew', {}), n = get('crewNick', {}); if (c[pid]) { delete n[c[pid].nk]; c[pid] = { ...c[pid], nick: '', nk: '', avatar: '' }; } put('crew', c); put('crewNick', n); },
   };
 }
 
@@ -136,8 +145,114 @@ async function fireStore() {
       return (await fs.getDocs(col('submissions'))).docs.map(x => { const v = x.data(); return { id: x.id, ...v, at: v.at?.toDate ? v.at.toDate().toISOString() : v.at }; });
     },
     deleteSubmissions: ids => chunks(ids.map(id => b => b.delete(d('submissions', id)))),
+    // 모닝크루 퀴즈 게임
+    async getCrewConfig() { const x = await fs.getDoc(d('crewConfig', 'main')); return x.exists() ? x.data() : {}; },
+    saveCrewConfig: c => fs.setDoc(d('crewConfig', 'main'), c),
+    async getCrewQuiz(id) { const x = await fs.getDoc(d('crewQuiz', id)); return x.exists() ? x.data() : null; },
+    saveCrewQuiz: (id, data) => (data ? fs.setDoc(d('crewQuiz', id), { ...data, openAt: fs.Timestamp.fromDate(new Date(data.openAt)) }) : fs.deleteDoc(d('crewQuiz', id))),
+    async saveCrewIds(map) {
+      const old = (await fs.getDocs(col('crewIds'))).docs.map(x => x.id);
+      await chunks([...Object.entries(map).map(([pid, v]) => b => b.set(d('crewIds', pid), v)), ...old.filter(id => !map[id]).map(id => b => b.delete(d('crewIds', id)))]);
+    },
+    async listCrew() { return (await fs.getDocs(col('crew'))).docs.map(x => ({ id: x.id, ...x.data() })); },
+    setCrewDays: (pid, days) => fs.updateDoc(d('crew', pid), { days }),
+    async resetCrewNick(pid) {
+      const x = await fs.getDoc(d('crew', pid)); if (!x.exists()) return;
+      const nk = x.data().nk; await fs.updateDoc(d('crew', pid), { nick: '', nk: '', avatar: '' });
+      if (nk) await fs.deleteDoc(d('crewNick', nk)).catch(() => {});
+    },
   };
 }
 
 let _s;
 export function store() { return (_s = _s || (isDemo ? Promise.resolve(demoStore()) : fireStore())); }
+
+// ------------------------------------------------ 모닝크루 퀴즈 게임 (quiz.html 학생 화면·전광판)
+// 선생님 로그인과 섞이지 않게 'crew'라는 별도 앱으로 연다(같은 브라우저에서 선생님 로그인이 풀리지 않는다).
+export const CREW_DOMAIN = '@crew.sonmk-report.app';
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
+export const crewPidOf = async token => (await hex('crew|' + token)).slice(0, 20);
+
+export async function crewStore() { return isDemo ? demoCrew() : fireCrew(); }
+
+function demoCrew() {
+  const K = 'sonmk-report-demo:';
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch { /* 저장 불가 */ } };
+  return {
+    demo: true,
+    async login(token) { return crewPidOf(token); },
+    async getIds(pid) { return get('crewIds', {})[pid] || null; },
+    async getConfig() { return get('crewConfig', {}); },
+    async getQuiz(id) {
+      const q = get('crewQuiz', {})[id];
+      if (!q) return null;
+      if (q.openAt && new Date(q.openAt) > crewClock()) return 'locked';
+      return q;
+    },
+    async listCrew() { return Object.entries(get('crew', {})).map(([id, v]) => ({ id, ...v })); },
+    watchCrew(cb) { const f = async () => cb(await this.listCrew()); f(); const t = setInterval(f, 3000); return () => clearInterval(t); },
+    async ensureMine(pid, days) { const c = get('crew', {}); if (!c[pid]) { c[pid] = { nick: '', nk: '', avatar: '', days, recs: {} }; put('crew', c); } return c[pid]; },
+    async setNick(pid, nick, nk, avatar) {
+      const c = get('crew', {}), n = get('crewNick', {});
+      if (n[nk] && n[nk].pid !== pid) throw new Error('taken');
+      const old = c[pid]?.nk; if (old && old !== nk) delete n[old];
+      n[nk] = { pid }; c[pid] = { ...c[pid], nick, nk, avatar }; put('crew', c); put('crewNick', n);
+    },
+    async update(pid, patch) { const c = get('crew', {}); const me = c[pid] || {}; for (const [k, v] of Object.entries(patch)) { if (k.startsWith('recs.')) me.recs = { ...(me.recs || {}), [k.slice(5)]: v }; else me[k] = v; } c[pid] = me; put('crew', c); },
+  };
+}
+
+async function fireCrew() {
+  const [{ initializeApp, getApps }, auth, fs] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
+  ]);
+  const app = getApps().find(x => x.name === 'crew') || initializeApp(FIREBASE, 'crew');
+  const db = fs.getFirestore(app), a = auth.getAuth(app);
+  const d = (n, id) => fs.doc(db, n, id);
+  return {
+    demo: false,
+    // 학생 링크(토큰)만으로 게임 계정을 만든다. 비밀번호도 토큰에서 나오므로 학생이 따로 외울 것은 없다.
+    async login(token) {
+      const pid = await crewPidOf(token), email = pid + CREW_DOMAIN, pw = (await hex('pw|' + token)).slice(0, 32);
+      if (a.currentUser && a.currentUser.email === email) return pid;
+      try { await auth.signInWithEmailAndPassword(a, email, pw); }
+      catch (e) {
+        if (!/user-not-found|invalid-credential|invalid-login/.test(e.code || '')) throw e;
+        await auth.createUserWithEmailAndPassword(a, email, pw);
+      }
+      return pid;
+    },
+    async getIds(pid) { const x = await fs.getDoc(d('crewIds', pid)); return x.exists() ? x.data() : null; },
+    async getConfig() { const x = await fs.getDoc(d('crewConfig', 'main')); return x.exists() ? x.data() : {}; },
+    async getQuiz(id) {           // 문제는 여는 시각이 되어야 읽힌다(규칙이 막음)
+      try { const x = await fs.getDoc(d('crewQuiz', id)); return x.exists() ? x.data() : null; }
+      catch (e) { if (/permission/.test(e.code || '')) return 'locked'; throw e; }
+    },
+    async listCrew() { return (await fs.getDocs(fs.collection(db, 'crew'))).docs.map(x => ({ id: x.id, ...x.data() })); },
+    watchCrew(cb, onErr) { return fs.onSnapshot(fs.collection(db, 'crew'), s => cb(s.docs.map(x => ({ id: x.id, ...x.data() }))), onErr); },
+    async ensureMine(pid, days) {
+      const x = await fs.getDoc(d('crew', pid));
+      if (x.exists()) return x.data();
+      const v = { nick: '', nk: '', avatar: '', days, recs: {} };
+      await fs.setDoc(d('crew', pid), v); return v;
+    },
+    async setNick(pid, nick, nk, avatar) {
+      await fs.runTransaction(db, async tx => {
+        const nref = d('crewNick', nk), mine = await tx.get(d('crew', pid)), taken = await tx.get(nref);
+        if (taken.exists() && taken.data().pid !== pid) throw new Error('taken');
+        const old = mine.exists() ? mine.data().nk : '';
+        if (old && old !== nk) tx.delete(d('crewNick', old));
+        if (!taken.exists()) tx.set(nref, { pid });
+        tx.update(d('crew', pid), { nick, nk, avatar });
+      });
+    },
+    update: (pid, patch) => fs.updateDoc(d('crew', pid), patch),
+  };
+}
+// 체험 모드에서만 ?date=2027-01-04&time=07:30 으로 시계를 바꿔 볼 수 있다.
+export function crewClock() {
+  const q = new URLSearchParams(location.search);
+  if (isDemo && q.get('date')) return new Date(`${q.get('date')}T${q.get('time') || '07:00'}:00+09:00`);
+  return new Date();
+}

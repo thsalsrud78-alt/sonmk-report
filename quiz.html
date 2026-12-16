@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>모닝크루 완주 챌린지 · 손민경 국어</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --cream:#FFF5E8; --ink:#2A1E3B; --pink:#FF5C9E; --pink2:#FFC6DD; --lemon:#FFE14F; --lemon2:#FFF3B0;
+    --mint:#4FD8AE; --mint2:#C9F5E6; --sky:#6EC3FF; --sky2:#D3ECFF; --lilac:#B79BFF; --lilac2:#E7DEFF;
+    --orange:#FF8A3D; --white:#fff; --mute:#7C6F8A;
+    --sh:4px 4px 0 var(--ink); --shb:6px 6px 0 var(--ink);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--cream);color:var(--ink)}
+  body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.5;
+    background-image:radial-gradient(#FFCFE2 1.6px, transparent 1.8px);background-size:20px 20px;min-height:100vh;overflow-x:hidden}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input{font:inherit}
+  .wrap{max-width:480px;margin:0 auto;padding-bottom:36px}
+  .hide{display:none!important}
+
+  .checker{height:14px;background:repeating-conic-gradient(var(--ink) 0 25%, var(--white) 0 50%) 0 0/14px 14px}
+  .mast{background:var(--pink);border-bottom:3px solid var(--ink);padding:16px 18px 18px;position:relative;overflow:hidden}
+  .mast .run{font-size:11px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;position:relative;z-index:1}
+  .mast h1{font-family:Jua,sans-serif;font-weight:400;font-size:34px;line-height:1.08;color:#fff;margin-top:8px;
+    text-shadow:3px 3px 0 var(--ink), -1.5px -1.5px 0 var(--ink), 1.5px -1.5px 0 var(--ink), -1.5px 1.5px 0 var(--ink);position:relative;z-index:1}
+  .mast h1 em{font-style:normal;color:var(--lemon)}
+  .spark{position:absolute;z-index:0}
+  .testflag{background:var(--lemon);border-bottom:3px solid var(--ink);font-size:12px;text-align:center;padding:4px;font-weight:800}
+
+  .card{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:var(--sh);padding:16px}
+  .sec{padding:16px 16px 0}
+  .h2{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .h2 .t{font-family:Jua,sans-serif;font-size:21px}
+  .h2 .side{margin-left:auto;font-size:12px;color:var(--mute);font-weight:600}
+  .sticker{display:inline-block;font-family:Jua,sans-serif;font-size:14px;padding:3px 10px;border:2.5px solid var(--ink);border-radius:999px;background:var(--lemon);box-shadow:2px 2px 0 var(--ink);transform:rotate(-3deg)}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:58px;border:3px solid var(--ink);border-radius:18px;
+    background:var(--pink);color:#fff;font-family:Jua,sans-serif;font-size:22px;box-shadow:var(--sh);transition:transform .06s, box-shadow .06s}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+  .btn.y{background:var(--lemon);color:var(--ink)}
+  .btn.w{background:#fff;color:var(--ink)}
+  .btn.s{height:46px;font-size:18px}
+  .btn[disabled]{opacity:.5}
+  .link{font-size:13px;color:var(--mute);text-decoration:underline;display:block;text-align:center;margin-top:14px;width:100%}
+
+  .field{margin-bottom:12px}
+  .field label{display:block;font-family:Jua,sans-serif;font-size:16px;margin-bottom:5px}
+  .field input{width:100%;height:54px;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:0 16px;font-size:18px;outline:none;font-weight:700}
+  .field input:focus{background:var(--lemon2)}
+  .err{color:#D7246F;font-size:13px;font-weight:700;min-height:20px;margin-top:10px;text-align:center}
+  .hero{text-align:center;padding:6px 0 14px}
+  .hero .big{font-size:58px;line-height:1;display:inline-block;animation:bob 2.2s ease-in-out infinite}
+  .hero p{font-size:14px;color:var(--mute);margin-top:8px;font-weight:600}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+  .avgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 16px}
+  .avgrid button{aspect-ratio:1;border:2.5px solid var(--ink);border-radius:14px;background:#fff;font-size:26px;display:flex;align-items:center;justify-content:center}
+  .avgrid button.sel{background:var(--lemon);box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px) rotate(-5deg)}
+  .preview{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 14px;font-family:Jua,sans-serif;font-size:22px}
+  .preview .av{width:52px;height:52px;border-radius:50%;background:var(--lemon);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .note{font-size:12px;color:var(--mute);text-align:center;margin-top:-4px;margin-bottom:14px}
+
+  .prof{display:flex;align-items:center;gap:12px}
+  .prof .av{width:62px;height:62px;border-radius:50%;background:var(--lemon);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-size:34px;flex:none}
+  .prof .nm{font-family:Jua,sans-serif;font-size:26px;line-height:1.1}
+  .prof .sub{font-size:12px;color:var(--mute);font-weight:600;margin-top:3px}
+  .prof .out{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline;align-self:flex-start}
+
+  .today{background:var(--lemon2)}
+  .today .d{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{font-size:12px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:1px 9px;background:#fff}
+  .chip.p{background:var(--pink);color:#fff}
+  .today .t{font-family:Jua,sans-serif;font-size:22px;line-height:1.25;margin-bottom:12px}
+  .today .msg{font-size:14px;font-weight:600}
+  .today .msg small{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+  .live{font-size:12px;color:var(--mute);margin-top:10px;text-align:center;font-weight:600}
+  .live b{color:#D7246F}
+
+  .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .scores .card{padding:12px 14px}
+  .scores .k{font-size:12px;font-weight:800;color:var(--mute)}
+  .scores .v{font-family:Jua,sans-serif;font-size:44px;line-height:1.05}
+  .scores .v small{font-size:17px;margin-left:2px}
+  .scores .pinkbg{background:var(--pink2)} .scores .skybg{background:var(--sky2)}
+  .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .mini div{background:#fff;border:2.5px solid var(--ink);border-radius:14px;text-align:center;padding:7px 2px}
+  .mini b{display:block;font-family:Jua,sans-serif;font-size:18px;font-weight:400}
+  .mini span{font-size:11px;color:var(--mute);font-weight:700}
+
+  .stamps{display:grid;grid-template-columns:34px repeat(5,1fr);gap:6px 4px;align-items:center}
+  .stamps .hd{font-family:Jua,sans-serif;text-align:center;font-size:15px}
+  .stamps .wk{font-family:Jua,sans-serif;font-size:13px;color:var(--mute)}
+  .st{width:46px;height:46px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:Jua,sans-serif;font-size:15px;line-height:1;position:relative}
+  .st.done{background:var(--pink);border:2.5px solid var(--ink);color:#fff;box-shadow:2px 2px 0 var(--ink)}
+  .st.done svg{width:26px;height:26px}
+  .st.done small{position:absolute;bottom:-7px;right:-8px;font-size:11px;background:var(--lemon);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:1px 4px}
+  .st.missed{color:#B8AEC2;border:2.5px dashed #CDC3D6}
+  .st.upcoming{color:var(--ink);border:2.5px solid var(--ink);background:#fff}
+  .st.today{color:var(--ink);border:3px solid var(--ink);background:var(--lemon);animation:wiggle 1.4s ease-in-out infinite}
+  .st.off{color:#C9BFD3;font-size:11px}
+  @keyframes wiggle{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.08)}}
+  .legend{display:flex;gap:10px;font-size:11px;color:var(--mute);margin-top:12px;flex-wrap:wrap;font-weight:600}
+
+  .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .bd{text-align:center}
+  .bd svg{width:56px;height:66px;display:block;margin:0 auto}
+  .bd .w{font-family:Jua,sans-serif;font-size:15px;margin-top:2px}
+  .bd .s{font-size:11px;font-weight:700;color:var(--mute)}
+  .bd.earned .s{color:#D7246F}
+  .bd.lost{opacity:.45}
+
+  .rank li{list-style:none;display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:2px dashed #EADFF0}
+  .rank li:last-child{border-bottom:0}
+  .rank .no{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:15px;background:#fff;flex:none}
+  .rank .no.g1{background:#FFD23F}.rank .no.g2{background:#DDE3EA}.rank .no.g3{background:#F3B27A}
+  .rank .av{font-size:24px;width:30px;text-align:center}
+  .rank .nk{font-family:Jua,sans-serif;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank .nk small{font-family:Pretendard,sans-serif;font-size:11px;color:var(--mute);font-weight:600;margin-left:4px}
+  .rank .sc{font-family:Jua,sans-serif;font-size:18px}
+  .rank li.me{background:var(--lemon2);border-radius:14px;border-bottom-color:transparent}
+  .rank li.gap{justify-content:center;color:var(--mute);padding:2px;border:0}
+  .king{display:flex;align-items:center;gap:10px;background:var(--sky2);border:2.5px solid var(--ink);border-radius:16px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700}
+  .king .av{font-size:26px}
+  .king b{font-family:Jua,sans-serif;font-size:17px;font-weight:400}
+
+  details.rules summary{list-style:none;font-family:Jua,sans-serif;font-size:19px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  details.rules summary::-webkit-details-marker{display:none}
+  details.rules summary::after{content:"+";font-size:24px;color:#D7246F}
+  details.rules[open] summary::after{content:"–"}
+  details.rules .body{font-size:13px;padding-top:10px}
+  details.rules .body p{margin-bottom:8px}
+  details.rules .body b{color:#D7246F}
+
+  .play{min-height:100vh;display:flex;flex-direction:column;background:var(--cream);max-width:480px;margin:0 auto}
+  .ptop{display:flex;align-items:center;gap:8px;padding:12px 16px}
+  .ptop .cnt{font-family:Jua,sans-serif;font-size:22px}
+  .ptop .cnt b{color:#D7246F;font-weight:400}
+  .combo{font-family:Jua,sans-serif;font-size:16px;background:var(--lemon);border:2.5px solid var(--ink);border-radius:999px;padding:2px 10px;transform:rotate(-4deg);box-shadow:2px 2px 0 var(--ink)}
+  .snd{margin-left:auto;width:38px;height:38px;border:2.5px solid var(--ink);border-radius:50%;background:#fff;font-size:17px}
+  .timer{margin:0 16px;height:30px;border:3px solid var(--ink);border-radius:999px;background:#fff;position:relative;overflow:hidden;box-shadow:var(--sh)}
+  .timer i{position:absolute;left:0;top:0;bottom:0;background:var(--mint);border-right:3px solid var(--ink)}
+  .timer i.mid{background:var(--lemon)} .timer i.low{background:var(--pink)}
+  .timer span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:18px}
+  .qcard{margin:18px 16px 0;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:var(--shb);padding:22px 18px;min-height:170px;position:relative}
+  .qcard .tag{position:absolute;top:-16px;left:16px}
+  .qcard .qt{font-size:20px;font-weight:800;line-height:1.5;word-break:keep-all;letter-spacing:-0.02em}
+  .ox{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:22px 16px 10px;margin-top:auto}
+  .ox button{height:150px;border:3px solid var(--ink);border-radius:28px;box-shadow:var(--shb);display:flex;align-items:center;justify-content:center;transition:transform .06s, box-shadow .06s}
+  .ox button:active{transform:translate(5px,5px);box-shadow:1px 1px 0 var(--ink)}
+  .ox .o{background:var(--pink2)} .ox .x{background:var(--sky2)}
+  .ox svg{width:82px;height:82px}
+  .ox button[disabled]{opacity:.55}
+  .pfoot{text-align:center;font-size:12px;color:var(--mute);padding:4px 0 16px;font-weight:600}
+
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;pointer-events:none}
+  .pop{font-family:Jua,sans-serif;font-size:56px;padding:14px 28px;border:4px solid var(--ink);border-radius:28px;box-shadow:var(--shb);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both;text-align:center;line-height:1.1}
+  .pop small{display:block;font-size:20px;margin-top:4px}
+  .pop.ok{background:var(--mint);transform:rotate(-6deg)} .pop.no{background:var(--pink);color:#fff} .pop.to{background:var(--lilac)}
+  @keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+  .count{position:fixed;inset:0;background:rgba(42,30,59,.82);display:flex;align-items:center;justify-content:center;z-index:60}
+  .count div{font-family:Jua,sans-serif;font-size:140px;color:var(--lemon);text-shadow:6px 6px 0 var(--pink);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  .res{background:var(--mint2);text-align:center;position:relative}
+  .res .k{font-size:13px;font-weight:700;color:var(--mute)}
+  .res .v{font-family:Jua,sans-serif;font-size:62px;line-height:1.05;margin:6px 0 2px}
+  .res .v b{color:#D7246F;font-weight:400}
+  .gains{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+  .gains span{font-size:13px;font-weight:800;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 10px}
+  .gains span.sum{background:var(--pink);color:#fff}
+  .newbadge{display:flex;align-items:center;gap:12px;background:var(--lemon);font-family:Jua,sans-serif;font-size:20px}
+  .newbadge svg{width:46px;height:54px;flex:none}
+  .rv{padding:12px 0;border-bottom:2px dashed #EADFF0}
+  .rv:last-child{border-bottom:0}
+  .rv .h{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .rv .mk{font-family:Jua,sans-serif;font-size:14px;padding:1px 10px;border:2px solid var(--ink);border-radius:999px}
+  .rv .mk.y{background:var(--mint)} .rv .mk.n{background:var(--pink);color:#fff}
+  .rv .ans{font-size:12px;color:var(--mute);margin-left:auto;font-weight:700}
+  .rv .ans b{color:var(--ink)}
+  .rv .q{font-size:14px;font-weight:700;word-break:keep-all}
+  .rv .e{font-size:13px;color:#7A3DD6;margin-top:6px;word-break:keep-all;background:var(--lilac2);border-radius:10px;padding:6px 10px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13px;font-weight:700;z-index:80;max-width:90%}
+  .foot{font-size:11px;color:var(--mute);text-align:center;margin-top:26px;font-weight:600}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+  .confetti i{position:absolute;top:-16px;width:10px;height:14px;border:2px solid var(--ink);animation:fall 1.9s ease-in forwards}
+  @keyframes fall{to{transform:translateY(108vh) rotate(600deg)}}
+
+  /* ── 교실 전광판 ── */
+  body.board{background-size:2.2vh 2.2vh;font-size:1.6vh;overflow:hidden}
+  .bwrap{height:100vh;display:flex;flex-direction:column}
+  .bhead{background:var(--pink);border-bottom:.4vh solid var(--ink);display:flex;align-items:center;gap:2vw;padding:1.4vh 2.4vw}
+  .bhead h1{font-family:Jua,sans-serif;font-weight:400;font-size:5.4vh;color:#fff;line-height:1;text-shadow:.45vh .45vh 0 var(--ink), -.2vh -.2vh 0 var(--ink), .2vh -.2vh 0 var(--ink), -.2vh .2vh 0 var(--ink)}
+  .bhead .info{font-family:Jua,sans-serif;font-size:2.6vh;color:var(--ink);background:var(--lemon);border:.35vh solid var(--ink);border-radius:999px;padding:.4vh 1.6vw;box-shadow:.4vh .4vh 0 var(--ink)}
+  .bhead .clock{margin-left:auto;font-family:Jua,sans-serif;font-size:3.6vh;color:#fff;text-shadow:.3vh .3vh 0 var(--ink)}
+  .bchk{height:1.6vh;background:repeating-conic-gradient(var(--ink) 0 25%, #fff 0 50%) 0 0/1.6vh 1.6vh}
+  .bmain{flex:1;display:grid;grid-template-columns:31vw minmax(0,1fr);gap:2vw;padding:2vh 2.4vw;min-height:0}
+  .bleft{display:flex;flex-direction:column;gap:2vh;min-height:0}
+  .bcard{background:#fff;border:.4vh solid var(--ink);border-radius:2.6vh;box-shadow:.6vh .6vh 0 var(--ink);padding:1.6vh 1.4vw}
+  .bcard .lab{font-family:Jua,sans-serif;font-size:2.4vh}
+  .att{background:var(--lemon2);display:flex;align-items:center;gap:1.2vw}
+  .att .big{font-family:Jua,sans-serif;font-size:8vh;line-height:1}
+  .att .big b{color:#D7246F;font-weight:400}
+  .att .bar{height:2.4vh;border:.35vh solid var(--ink);border-radius:999px;background:#fff;overflow:hidden;margin-top:.8vh}
+  .att .bar i{display:block;height:100%;background:var(--mint)}
+  .podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:.8vw;padding-top:1vh;min-height:0}
+  .pd{flex:1;display:flex;flex-direction:column;align-items:center}
+  .pd .av{font-size:7vh;line-height:1;animation:bob 2.4s ease-in-out infinite}
+  .pd .nk{font-family:Jua,sans-serif;font-size:2.6vh;margin:.6vh 0 .4vh;text-align:center;line-height:1.1;word-break:keep-all}
+  .pd .sc{font-family:Jua,sans-serif;font-size:2.2vh;color:#D7246F}
+  .pd .blk{width:100%;border:.4vh solid var(--ink);border-radius:1.6vh 1.6vh 0 0;display:flex;align-items:flex-start;justify-content:center;font-family:Jua,sans-serif;font-size:6vh;padding-top:.8vh;margin-top:.8vh;box-shadow:.5vh 0 0 var(--ink)}
+  .pd.p1 .blk{height:17vh;background:#FFD23F} .pd.p2 .blk{height:12vh;background:#DDE3EA} .pd.p3 .blk{height:9vh;background:#F3B27A}
+  .pd.p1 .av{font-size:9vh}
+  .bking{background:var(--sky2);display:flex;align-items:center;gap:1vw}
+  .bking .av{font-size:6vh}
+  .bking .nk{font-family:Jua,sans-serif;font-size:3.2vh;line-height:1.1}
+  .bking small{font-size:1.7vh;font-weight:700;color:var(--mute)}
+  .bright{min-width:0;background:#fff;border:.4vh solid var(--ink);border-radius:2.6vh;box-shadow:.6vh .6vh 0 var(--ink);padding:1.6vh 1.2vw;display:flex;flex-direction:column;min-height:0}
+  .bright .top{display:flex;align-items:center;gap:1vw;margin-bottom:1.2vh}
+  .bright .top .lab{font-family:Jua,sans-serif;font-size:3vh}
+  .bright .top .side{margin-left:auto;font-size:1.7vh;color:var(--mute);font-weight:700}
+  .grid{flex:1;overflow:hidden;position:relative}
+  .grid .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9vh .7vw}
+  .tile{display:flex;align-items:center;gap:.5vw;border:.3vh solid var(--ink);border-radius:1.4vh;padding:.4vh .6vw;background:#fff;height:6.6vh}
+  .tile .tx{flex:1;min-width:0;line-height:1.1}
+  .tile .no{font-family:Jua,sans-serif;font-size:2.2vh;min-width:1.8vw;text-align:center}
+  .tile .av{font-size:3.4vh;line-height:1}
+  .tile .nk{display:block;font-family:Jua,sans-serif;font-size:2.3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .sc{display:block;font-family:Jua,sans-serif;font-size:1.8vh;color:#D7246F}
+  .tile.done{background:var(--mint2)}
+  .tile .ck{font-size:1.4vh;background:var(--mint);border:.2vh solid var(--ink);border-radius:999px;padding:0 .3vw;font-weight:800}
+  .bfoot{text-align:center;font-size:1.5vh;color:var(--mute);font-weight:700;padding-bottom:1vh}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { crewStore, isDemo } from './js/store.js';
+import { CREW_DEF, compute, speedKing, nowInfo, wdOf, keyOf, r1, speedFrac } from './js/crew-score.js';
+
+const $ = id => document.getElementById(id);
+const app = $('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const WD = '일월화수목금토';
+const mdLabel = ds => { const [, m, d] = ds.split('-'); return `${+m}/${+d}(${WD[wdOf(ds)]})`; };
+const AVATARS = ['🐰', '🐻', '🐱', '🐶', '🐸', '🐧', '🦊', '🐼', '🐹', '🐨', '🐯', '🦄', '🐥', '🐙', '🦖', '👻', '🍓', '🌷'];
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+/* ───────── 효과음·그림 ───────── */
+let soundOn = (() => { try { return localStorage.getItem('crew-snd') !== '0'; } catch { return true; } })(), actx = null;
+function beep(fs, dur, type) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime;
+    fs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * dur); g.gain.exponentialRampToValueAtTime(0.09, t0 + i * dur + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i + 1) * dur);
+      o.connect(g); g.connect(actx.destination); o.start(t0 + i * dur); o.stop(t0 + (i + 1) * dur + 0.02);
+    });
+  } catch { /* 소리 없음 */ }
+}
+const SFX = { tick: () => beep([660], .08), go: () => beep([880, 1320], .12), ok: () => beep([988, 1319], .09, 'triangle'), no: () => beep([220, 160], .14, 'sawtooth'), fin: () => beep([784, 988, 1175, 1568], .1, 'triangle') };
+const ICON_O = '<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="26" fill="none" stroke="#2A1E3B" stroke-width="15"/><circle cx="40" cy="40" r="26" fill="none" stroke="#FF5C9E" stroke-width="9"/></svg>';
+const ICON_X = '<svg viewBox="0 0 80 80"><path d="M18 18 L62 62 M62 18 L18 62" stroke="#2A1E3B" stroke-width="16" stroke-linecap="round"/><path d="M18 18 L62 62 M62 18 L18 62" stroke="#6EC3FF" stroke-width="9" stroke-linecap="round"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#FFE14F" stroke="#2A1E3B" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const sparkle = (x, y, s, r, c) => `<svg class="spark" style="left:${x};top:${y};width:${s}px;transform:rotate(${r}deg)" viewBox="0 0 24 24"><path d="M12 1 C13 9 15 11 23 12 C15 13 13 15 12 23 C11 15 9 13 1 12 C9 11 11 9 12 1Z" fill="${c}" stroke="#2A1E3B" stroke-width="1.6"/></svg>`;
+function medal(state, week) {
+  const fill = state === 'earned' ? ['#FFE14F', '#FF5C9E', '#4FD8AE', '#6EC3FF'][(week - 1) % 4] : '#fff', rib = state === 'earned' ? '#FF5C9E' : '#E5DDEB';
+  return `<svg viewBox="0 0 56 66"><path d="M16 2h10l4 18h-10z" fill="${rib}" stroke="#2A1E3B" stroke-width="2.5"/><path d="M40 2H30l-4 18h10z" fill="${rib}" stroke="#2A1E3B" stroke-width="2.5"/>` +
+    `<circle cx="28" cy="42" r="20" fill="${fill}" stroke="#2A1E3B" stroke-width="3" ${state === 'earned' ? '' : `stroke-dasharray="${state === 'open' ? '0' : '5 4'}"`}/>` +
+    `<text x="28" y="49" text-anchor="middle" font-family="Jua,sans-serif" font-size="19" fill="#2A1E3B">${state === 'earned' ? '★' : week}</text></svg>`;
+}
+function confetti() {
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cs = ['#FF5C9E', '#FFE14F', '#4FD8AE', '#6EC3FF', '#B79BFF', '#FF8A3D'];
+  for (let i = 0; i < 46; i++) box.innerHTML += `<i style="left:${Math.random() * 100}%;background:${cs[i % cs.length]};animation-delay:${(Math.random() * .6).toFixed(2)}s;border-radius:${i % 3 ? '2px' : '50%'}"></i>`;
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2800);
+}
+function mast(title, sub) {
+  return `${isDemo ? '<div class="testflag">체험 모드 — 이 기기에만 저장됩니다</div>' : ''}<div class="checker"></div><div class="mast">${sparkle('78%', '8px', 30, 12, '#FFE14F')}${sparkle('90%', '52px', 18, -10, '#fff')}${sparkle('66%', '60px', 14, 20, '#6EC3FF')}
+    <div class="run"><span>손민경 국어</span><span>${esc(sub || '4주 완주 챌린지')}</span></div><h1>${title}</h1></div>`;
+}
+const loadingView = msg => { app.innerHTML = `<div class="wrap">${mast('모닝크루<br><em>완주 챌린지</em>')}<div class="sec"><div class="card hero"><span class="big">🐰</span><p>${esc(msg || '잠깐만요')}</p></div></div></div>`; };
+function stop(msg, sub) { app.innerHTML = `<div class="wrap">${mast('모닝크루<br><em>완주 챌린지</em>')}<div class="sec"><div class="card hero"><span class="big">🙈</span><p style="font-size:16px;color:var(--ink)">${esc(msg)}</p><p>${esc(sub || '')}</p></div></div></div>`; }
+
+/* ───────── 데이터 ───────── */
+let CS, CFG = { ...CREW_DEF }, STUDS = [], PID = null, IDS = null, S = null, Q = null, screen = 'loading', raf = 0;
+const quizCache = {};   // id → {qs} | null(없음) | 'locked'(아직 안 열림)
+const mine = () => STUDS.find(x => x.id === PID) || null;
+
+function stateFor() {
+  const now = nowInfo();
+  const studs = STUDS.map(x => (x.id === PID ? { ...x, days: IDS.days } : x));
+  const B = compute(CFG, studs, now), me = B.rows.find(r => r.sid === PID);
+  if (!me) return null;
+  const first = B.sched[0]?.date || '', last = B.sched[B.sched.length - 1]?.date || '';
+  const day = B.sched.find(d => d.date === now.date) || null;
+  const rec = me.todayRec, q = day ? quizCache[day.round] : undefined;
+  const t = { date: now.date, round: day?.round || null, title: day?.title || '', qCount: q && q.qs ? q.qs.length : 0, status: '' };
+  if (!day) t.status = !first ? 'none' : now.date < first ? 'before' : now.date > last ? 'ended' : 'noclass';
+  else if (!me.days.includes(day.wd)) t.status = 'off';
+  else if (rec) t.status = 'done';
+  else if (now.time < CFG.openTime || q === 'locked') t.status = 'notopen';
+  else if (now.time > CFG.closeTime) t.status = 'closed';
+  else if (q === undefined) t.status = 'loading';
+  else if (!q || !q.qs || !q.qs.length) t.status = 'noquiz';
+  else t.status = 'play';
+  if (t.status === 'done') {
+    const dp = me.dayPts[now.date] || { att: 0, cor: 0, spd: 0 };
+    t.result = { correct: rec.c, total: rec.t, speedOk: rec.sp > 0, items: [], gain: { att: r1(dp.att), cor: r1(dp.cor), spd: r1(dp.spd), badge: 0, badgeWeek: 0 } };
+    if (q && q.qs) t.result.items = q.qs.map((x, i) => { const a = String(rec.a || '').charAt(i); return { text: x.q, ans: x.a, mine: a === '-' ? '' : a, expl: x.e, t: rec.tm ? rec.tm[i] : null }; });
+    const tw = me.stamps.find(s => s.date === now.date)?.week;
+    for (const b of me.badges) {
+      if (b.week !== tw || b.state !== 'earned') continue;
+      const wk = me.stamps.filter(s => s.week === b.week && s.status === 'done');
+      if (wk.length && wk[wk.length - 1].date === now.date) { t.result.gain.badge = r1(me.perBadge); t.result.gain.badgeWeek = b.week; }
+    }
+  }
+  const next = me.stamps.find(s => s.date > now.date && s.status === 'upcoming') || null;
+  const top = B.sorted.filter(r => r.rank <= CFG.topN && (r.nick || r.sid === PID)).map(r => ({ rank: r.rank, nick: r.nick || '별명 미정', avatar: r.avatar || '🥚', total: r.totalShown, att: r.attended, me: r.sid === PID }));
+  return { me, today: t, next, top, participants: B.rows.filter(r => r.nick).length, todayCount: B.rows.filter(r => r.todayRec).length, king: speedKing(B), weeksN: B.weeks.length, now };
+}
+
+async function loadTodayQuiz() {
+  const now = nowInfo(), day = (CFG.schedule || []).find(d => d.date === now.date);
+  if (!day || (quizCache[day.id] && quizCache[day.id] !== 'locked')) return;
+  try { quizCache[day.id] = await CS.getQuiz(day.id); } catch { quizCache[day.id] = null; }
+}
+
+function refresh() {
+  if (!IDS) return;
+  S = stateFor();
+  if (!S) return;
+  const me = mine();
+  if (screen === 'home' || screen === 'loading') { if (me && !me.nick) { screen = 'nick'; renderNick(); } else { screen = 'home'; renderHome(); } }
+}
+
+/* ───────── 별명 정하기 ───────── */
+function renderNick() {
+  const me = mine() || {}; let av = me.avatar || AVATARS[0];
+  app.innerHTML = `<div class="wrap">${mast('반가워요!<br><em>별명</em>을 정해요')}<div class="sec"><div class="card">
+    <div class="hero"><span class="big">🐣</span><p>순위표와 교실 전광판에는 <b style="color:#D7246F">별명만</b>보여요.<br>누구인지는 선생님만 알아요.</p></div>
+    <div class="field"><label for="nk">별명 (2~8글자)</label><input id="nk" maxlength="8" value="${esc(me.nick || '')}" placeholder="예) 아침형인간" autocomplete="off"></div>
+    <div class="field"><label>캐릭터</label><div class="avgrid" id="avg">${AVATARS.map(a => `<button type="button" data-a="${a}" class="${a === av ? 'sel' : ''}">${a}</button>`).join('')}</div></div>
+    <div class="preview"><span class="av" id="pav">${av}</span><span id="pnk">${esc(me.nick || '별명')}</span></div>
+    <p class="note">친구가 상처받을 수 있는 별명은 선생님이 지울 수 있어요.</p>
+    <button class="btn" id="go">이걸로 정할래요</button><div class="err" id="err"></div></div></div></div>`;
+  $('avg').onclick = e => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; app.querySelectorAll('#avg button').forEach(x => x.classList.toggle('sel', x === b)); $('pav').textContent = av; };
+  $('nk').oninput = () => { $('pnk').textContent = $('nk').value.trim() || '별명'; };
+  $('go').onclick = async () => {
+    const nick = $('nk').value.trim().replace(/\s+/g, ' '), nk = nick.replace(/\s/g, '').toLowerCase();
+    if (nk.length < 2) { $('err').textContent = '두 글자 이상 써 주세요.'; return; }
+    if (!/^[\p{L}\p{N} _.~♡☆★-]+$/u.test(nick)) { $('err').textContent = '글자·숫자로만 지어 주세요.'; return; }
+    $('go').disabled = true; $('err').textContent = '';
+    try { await CS.setNick(PID, nick, nk, av); const m = mine(); if (m) Object.assign(m, { nick, nk, avatar: av }); screen = 'home'; renderHome(); confetti(); }
+    catch (e) { $('err').textContent = /taken/.test(e.message) ? '이미 누가 쓰고 있는 별명이에요. 다른 걸로 해 볼까요?' : '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; $('go').disabled = false; }
+  };
+}
+
+/* ───────── 홈 ───────── */
+function todayCard(t) {
+  const chips = `<div class="d"><span class="chip p">${mdLabel(t.date)}</span>${t.title ? `<span class="chip">${esc(t.title)}</span>` : ''}</div>`;
+  const nx = S.next ? `다음 퀴즈: ${mdLabel(S.next.date)}` : '';
+  const M = {
+    none: ['아직 퀴즈 일정이 없어요', '선생님이 곧 올려 주실 거예요.'],
+    before: ['곧 시작해요!', nx],
+    ended: ['4주 완주 챌린지가 끝났어요', '정말 수고 많았어요! 아래에서 내 기록을 확인해요.'],
+    noclass: ['오늘은 퀴즈가 없는 날', nx],
+    off: ['오늘은 내 수강 요일이 아니에요', `쉬어도 점수는 공평하게 계산돼요. ${nx}`],
+    notopen: [`${CFG.openTime}에 열려요`, '읽기 자료를 미리 읽어 두면 스피드 점수를 노릴 수 있어요!'],
+    closed: ['오늘 퀴즈는 마감됐어요', `${CFG.closeTime}까지였어요. ${nx}`],
+    loading: ['퀴즈를 불러오는 중…', ''],
+    noquiz: ['문제를 준비하고 있어요', '조금 뒤에 다시 들어와 주세요.'],
+  };
+  if (t.status === 'play') return `<div class="card today">${chips}<div class="t">오늘의 OX ${t.qCount}문제!</div>
+    <p class="msg">문제마다 <b>${CFG.limit}초</b> 안에 O·X를 눌러요.<small>시작하면 멈출 수 없어요. 다시 시작하면 스피드 점수가 없어져요.</small></p>
+    <div style="margin-top:12px"><button class="btn" id="start">${ICON_O.replace('<svg', '<svg style="width:30px;height:30px"')} 퀴즈 시작</button></div>
+    <div class="live">지금까지 <b>${S.todayCount}명</b> 출석했어요</div></div>`;
+  if (t.status === 'done') {
+    const r = t.result;
+    return `<div class="card today">${chips}<div class="t">오늘 출석 완료! ${r.correct}/${r.total}</div>
+      <p class="msg">+${f1(r.gain.att + r.gain.cor + r.gain.spd + r.gain.badge)}점 받았어요.<small>${nx}</small></p>
+      <div style="margin-top:12px"><button class="btn w s" id="review">오늘 문제 다시 보기</button></div><div class="live">지금까지 <b>${S.todayCount}명</b> 출석했어요</div></div>`;
+  }
+  const [a, b] = M[t.status] || ['', ''];
+  return `<div class="card today">${chips}<div class="t">${esc(a)}</div><p class="msg">${esc(b)}</p></div>`;
+}
+function stampBoard(me) {
+  const nW = S.weeksN; if (!nW) return '<p class="muted" style="font-size:13px;color:var(--mute)">일정이 올라오면 도장판이 생겨요.</p>';
+  let h = '<div class="stamps"><span></span>' + [1, 2, 3, 4, 5].map(k => `<span class="hd">${WD[k]}</span>`).join('');
+  for (let w = 1; w <= nW; w++) {
+    h += `<span class="wk">${w}주</span>`;
+    for (let k = 1; k <= 5; k++) {
+      const s = me.stamps.find(x => x.week === w && x.wd === k);
+      if (!s) { h += '<span></span>'; continue; }
+      const dd = +s.date.slice(8);
+      h += s.status === 'done' ? `<span class="st done">${STAR}<small>${s.correct}/${s.total}</small></span>`
+        : s.status === 'off' ? '<span class="st off">쉼</span>' : `<span class="st ${s.status}">${dd}</span>`;
+    }
+  }
+  return h + '</div><div class="legend"><span>★ 출석</span><span>점선: 놓친 날</span><span>쉼: 수강 요일 아님</span></div>';
+}
+function rankList() {
+  const me = S.me, inTop = S.top.some(x => x.me);
+  let li = S.top.map(r => `<li class="${r.me ? 'me' : ''}"><span class="no ${r.rank <= 3 ? 'g' + r.rank : ''}">${r.rank}</span><span class="av">${r.avatar}</span><span class="nk">${esc(r.nick)}${r.me ? '<small>나</small>' : ''}</span><span class="sc">${r.total}</span></li>`).join('');
+  if (!inTop) li += `<li class="gap">⋮</li><li class="me"><span class="no">${me.rank}</span><span class="av">${mine()?.avatar || '🐣'}</span><span class="nk">${esc(mine()?.nick || '')}<small>나</small></span><span class="sc">${me.totalShown}</span></li>`;
+  const k = S.king;
+  return `${k ? `<div class="king"><span class="av">${k.avatar}</span><span>오늘의 스피드왕<br><b>${esc(k.nick)}</b> · ${k.correct}/${k.total} · 평균 ${f1(k.avg)}초</span></div>` : ''}<ul class="rank">${li || '<li class="gap">아직 순위가 없어요</li>'}</ul>`;
+}
+function renderHome() {
+  const me = S.me, m = mine() || {}, t = S.today;
+  const max = CFG.attendTotal + CFG.correctTotal + CFG.speedTotal + CFG.badgeTotal;
+  app.innerHTML = `<div class="wrap">${mast('모닝크루<br><em>완주 챌린지</em>')}
+  <div class="sec"><div class="card prof"><span class="av">${m.avatar || '🐣'}</span><div><div class="nm">${esc(m.nick || '')}</div><div class="sub">수강 ${esc(me.daysLabel)} · ${me.assignedCount}회 중 ${me.attended}회 출석</div></div><button class="out" id="rename">별명 바꾸기</button></div></div>
+  <div class="sec">${todayCard(t)}</div>
+  <div class="sec"><div class="scores"><div class="card pinkbg"><div class="k">내 점수</div><div class="v">${me.totalShown}<small>/${max}</small></div></div><div class="card skybg"><div class="k">내 순위</div><div class="v">${me.rank}<small>위 / ${S.participants}명</small></div></div></div>
+    <div class="mini"><div><b>${f1(me.attPts)}</b><span>출석</span></div><div><b>${f1(me.corPts)}</b><span>정답</span></div><div><b>${f1(me.spdPts)}</b><span>스피드</span></div><div><b>${f1(me.badgePts)}</b><span>배지</span></div></div></div>
+  <div class="sec"><div class="card"><div class="h2"><span class="t">출석 도장판</span><span class="side">정답 ${me.correctSum}/${me.qSum}</span></div>${stampBoard(me)}</div></div>
+  <div class="sec"><div class="card"><div class="h2"><span class="t">주간 완주 배지</span><span class="side">${me.badgeCount}개</span></div><div class="badges">${me.badges.map(b => `<div class="bd ${b.state}">${medal(b.state, b.week)}<div class="w">${b.week}주</div><div class="s">${b.state === 'earned' ? `+${f1(me.perBadge)}` : b.state === 'none' ? '수업 없음' : b.state === 'lost' ? '다음 주에!' : `${b.done}/${b.need}`}</div></div>`).join('') || '<p style="font-size:13px;color:var(--mute)">일정이 올라오면 생겨요.</p>'}</div></div></div>
+  <div class="sec"><div class="card"><div class="h2"><span class="t">TOP ${CFG.topN}</span><span class="side">별명 · 점수</span></div>${rankList()}</div></div>
+  <div class="sec"><div class="card"><details class="rules"><summary>점수는 이렇게 매겨요</summary><div class="body">
+    <p>4주 만점은 <b>${max}점</b>이에요. 출석 ${CFG.attendTotal} · 정답 ${CFG.correctTotal} · 스피드 ${CFG.speedTotal} · 주간 완주 배지 ${CFG.badgeTotal}.</p>
+    <p>내 <b>수강 요일 수</b>로 나눠서 매겨요. 월·수·금만 듣는 친구도 다 출석하면 똑같이 만점이에요.</p>
+    <p>정답 점수는 맞힌 비율만큼, 스피드 점수는 <b>맞힌 문제를 빨리 누를수록</b> 많이 받아요. 시작한 뒤 나갔다가 다시 하면 스피드 점수는 없어요.</p>
+    <p>한 주의 내 수강 요일을 모두 출석하면 그 주 배지를 받아요.</p>
+    <p>퀴즈는 ${CFG.openTime}부터 ${CFG.closeTime}까지 열려요. 하루에 한 번만 풀 수 있어요.</p></div></details></div></div>
+  <p class="foot">손민경 국어 · 모닝크루</p></div>`;
+  $('rename').onclick = () => { screen = 'nick'; renderNick(); };
+  if ($('start')) $('start').onclick = startQuiz;
+  if ($('review')) $('review').onclick = () => { screen = 'result'; renderResult(false); };
+}
+
+/* ───────── OX 타임어택 ───────── */
+async function startQuiz() {
+  const t = S.today, q = quizCache[t.round], key = keyOf(t.date), m = mine();
+  if (!q || !q.qs || !q.qs.length) return;
+  const old = (m && m.st) || { k: '', n: 0 }, n = old.k === key ? (old.n || 0) + 1 : 1;
+  try { await CS.update(PID, { st: { k: key, n } }); } catch { toast('인터넷 연결을 확인해 주세요.'); return; }
+  Q = { round: t.round, key, qs: q.qs, limit: CFG.limit, i: 0, answers: [], times: [], combo: 0, maxCombo: 0, retry: n > 1, lock: false };
+  if (Q.retry) toast('다시 시작했어요. 오늘은 스피드 점수 없이 진행돼요.');
+  screen = 'quiz';
+  countdown(showQ);
+}
+function countdown(done) {
+  const ov = document.createElement('div'); ov.className = 'count'; document.body.appendChild(ov);
+  let n = 3;
+  const step = () => { if (n === 0) { ov.innerHTML = '<div>GO!</div>'; SFX.go(); setTimeout(() => { ov.remove(); done(); }, 500); return; } ov.innerHTML = `<div>${n}</div>`; SFX.tick(); n--; setTimeout(step, 750); };
+  step();
+}
+function showQ() {
+  const x = Q.qs[Q.i];
+  app.innerHTML = `<div class="play"><div class="ptop"><span class="cnt"><b>${Q.i + 1}</b> / ${Q.qs.length}</span>${Q.combo >= 2 ? `<span class="combo">${Q.combo} COMBO</span>` : ''}<button class="snd" id="snd" aria-label="소리">${soundOn ? '🔊' : '🔇'}</button></div>
+    <div class="timer"><i id="bar" style="width:100%"></i><span id="sec">${Q.limit}</span></div>
+    <div class="qcard" id="qc"><span class="sticker tag">Q${Q.i + 1}</span><p class="qt">${esc(x.q)}</p></div>
+    <div class="ox"><button class="o" data-v="O" aria-label="O">${ICON_O}</button><button class="x" data-v="X" aria-label="X">${ICON_X}</button></div>
+    <p class="pfoot">맞다고 생각하면 O, 틀리다고 생각하면 X</p></div>`;
+  $('snd').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('crew-snd', soundOn ? '1' : '0'); } catch {} $('snd').textContent = soundOn ? '🔊' : '🔇'; };
+  app.querySelector('.ox').onclick = e => { const b = e.target.closest('button'); if (b) answer(b.dataset.v); };
+  Q.lock = false; Q.t0 = performance.now();
+  const tick = () => {
+    const el = (performance.now() - Q.t0) / 1000, left = Math.max(0, Q.limit - el), fr = left / Q.limit;
+    const bar = $('bar'); if (!bar) return;
+    bar.style.width = (fr * 100) + '%'; bar.className = fr < .3 ? 'low' : fr < .6 ? 'mid' : '';
+    $('sec').textContent = Math.ceil(left);
+    if (left <= 0) { answer(null); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+document.addEventListener('keydown', e => { if (screen !== 'quiz' || !Q || Q.lock) return; const k = e.key.toUpperCase(); if (k === 'O' || k === 'X') answer(k); });
+function answer(v) {
+  if (Q.lock) return;
+  Q.lock = true; cancelAnimationFrame(raf);
+  const t = Math.min(Q.limit, Math.max(.3, (performance.now() - Q.t0) / 1000));
+  Q.answers.push(v || '-'); Q.times.push(r1(t));
+  app.querySelectorAll('.ox button').forEach(b => { b.disabled = true; });
+  const ans = Q.qs[Q.i].a, ok = v && v === ans;
+  let cls, txt, sub;
+  if (!v) { cls = 'to'; txt = '시간 초과!'; sub = '정답은 ' + ans; Q.combo = 0; SFX.no(); }
+  else if (ok) { Q.combo++; Q.maxCombo = Math.max(Q.maxCombo, Q.combo); cls = 'ok'; txt = '딩동댕!'; sub = f1(t) + '초' + (Q.combo >= 2 ? ` · ${Q.combo} COMBO` : ''); SFX.ok(); }
+  else { Q.combo = 0; cls = 'no'; txt = '땡!'; sub = '정답은 ' + ans; SFX.no(); $('qc')?.classList.add('shake'); }
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="pop ${cls}">${txt}<small>${esc(sub)}</small></div>`;
+  document.body.appendChild(ov);
+  setTimeout(() => { ov.remove(); if (Q.i < Q.qs.length - 1) { Q.i++; showQ(); } else finish(); }, 850);
+}
+async function finish() {
+  let c = 0, sp = 0; const n = Q.qs.length;
+  Q.qs.forEach((q, i) => { if (Q.answers[i] === q.a) { c++; sp += speedFrac(Q.times[i], Q.limit); } });
+  sp = Q.retry ? 0 : Math.round(sp / n * 10000) / 10000;
+  const rec = { r: String(Q.round), a: Q.answers.join(''), c, t: n, tm: Q.times, sp, at: new Date().toISOString() };
+  const key = Q.key, mc = Q.maxCombo; Q = null;
+  const m = mine(); if (m) m.recs = { ...(m.recs || {}), [key]: rec };   // 화면은 바로 바꾸고, 저장은 뒤에서
+  SFX.fin(); screen = 'result'; S = stateFor() || S; renderResult(true, mc);
+  for (let i = 0; i < 3; i++) {
+    try { await CS.update(PID, { ['recs.' + key]: rec }); return; }
+    catch { await new Promise(r => setTimeout(r, 1500)); }
+  }
+  toast('기록을 저장하지 못했어요. 이 화면을 캡처해서 선생님께 보여 주세요.');
+}
+function renderResult(fresh, maxCombo) {
+  const r = S.today.result; if (!r) { screen = 'home'; renderHome(); return; }
+  const g = r.gain, sum = g.att + g.cor + g.spd + g.badge, perfect = r.correct === r.total;
+  app.innerHTML = `<div class="wrap">${mast(perfect ? '만점!<br><em>최고예요</em>' : '오늘도<br><em>출석 완료</em>', mdLabel(S.today.date))}
+  <div class="sec"><div class="card res"><div class="k">오늘의 OX</div><div class="v"><b>${r.correct}</b> / ${r.total}</div>
+    <div style="font-size:13px;font-weight:700">${maxCombo >= 2 ? `최고 ${maxCombo} COMBO · ` : ''}${r.speedOk ? '스피드 점수 받았어요' : '스피드 점수는 없어요'}</div>
+    <div class="gains"><span>출석 +${f1(g.att)}</span><span>정답 +${f1(g.cor)}</span><span>스피드 +${f1(g.spd)}</span>${g.badge ? `<span>배지 +${f1(g.badge)}</span>` : ''}<span class="sum">+${f1(sum)}점</span></div></div></div>
+  ${g.badge ? `<div class="sec"><div class="card newbadge">${medal('earned', g.badgeWeek)}<span>${g.badgeWeek}주차 완주 배지를 받았어요!</span></div></div>` : ''}
+  <div class="sec"><div class="card"><div class="h2"><span class="t">문제 다시 보기</span><span class="side">지금 순위 ${S.me.rank}위</span></div>
+    ${r.items.map((x, i) => { const ok = x.mine === x.ans; return `<div class="rv"><div class="h"><span class="mk ${ok ? 'y' : 'n'}">Q${i + 1} ${ok ? '정답' : x.mine ? '오답' : '시간 초과'}</span><span class="ans">정답 <b>${x.ans}</b> · 내 답 <b>${x.mine || '-'}</b>${x.t != null ? ` · ${f1(x.t)}초` : ''}</span></div><p class="q">${esc(x.text)}</p>${x.expl ? `<p class="e">${esc(x.expl)}</p>` : ''}</div>`; }).join('')}</div></div>
+  <div class="sec"><button class="btn y" id="home">내 기록 보기</button></div><p class="foot">손민경 국어 · 모닝크루</p></div>`;
+  $('home').onclick = () => { screen = 'home'; S = stateFor() || S; renderHome(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+  if (fresh && (perfect || g.badge)) confetti();
+}
+
+/* ───────── 교실 전광판 ───────── */
+function renderBoard() {
+  const now = nowInfo(), B = compute(CFG, STUDS, now), day = B.sched.find(d => d.date === now.date);
+  const rows = B.sorted.filter(r => r.nick), k = speedKing(B);
+  const target = day ? (CFG.dayCount?.[day.wd] || B.rows.filter(r => r.days.includes(day.wd)).length) : 0, done = B.rows.filter(r => r.todayRec).length;
+  const pod = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pd p${[2, 1, 3][i]}"><span class="av">${r.avatar || '🐣'}</span><span class="nk">${esc(r.nick)}</span><span class="sc">${r.totalShown}점</span><div class="blk">${[2, 1, 3][i]}</div></div>` : '<div class="pd"></div>').join('');
+  const hm = now.time;
+  document.body.className = 'board';
+  app.innerHTML = `<div class="bwrap"><div class="bhead"><h1>모닝크루 완주 챌린지</h1><span class="info">${day ? `${mdLabel(now.date)} · ${esc(day.title)}` : `${mdLabel(now.date)} · 오늘은 퀴즈 없는 날`}</span><span class="clock">${hm}</span></div><div class="bchk"></div>
+    <div class="bmain"><div class="bleft">
+      <div class="bcard att"><div><div class="lab">오늘 출석</div><div class="big"><b>${done}</b>${target ? `/${target}` : ''}</div></div><div style="flex:1"><div class="bar"><i style="width:${target ? Math.min(100, done / target * 100) : 0}%"></i></div></div></div>
+      <div class="bcard" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="lab">지금 TOP 3</div><div class="podium">${pod}</div></div>
+      ${k ? `<div class="bcard bking"><span class="av">${k.avatar}</span><div><small>오늘의 스피드왕</small><div class="nk">${esc(k.nick)}</div><small>${k.correct}/${k.total} · 평균 ${f1(k.avg)}초</small></div></div>` : ''}
+    </div><div class="bright"><div class="top"><span class="lab">전체 순위</span><span class="side">별명 · 누적 점수 · 초록: 오늘 출석</span></div>
+      <div class="grid" id="grid"><div class="in" id="gin">${rows.map(r => `<div class="tile ${r.todayRec ? 'done' : ''}"><span class="no">${r.rank}</span><span class="av">${r.avatar || '🐣'}</span><span class="tx"><span class="nk">${esc(r.nick)}</span><span class="sc">${r.totalShown}점 ${r.todayRec ? '<span class="ck">출석</span>' : ''}</span></span></div>`).join('') || '<p>아직 별명을 정한 친구가 없어요.</p>'}</div></div></div></div>
+    <div class="bfoot">손민경 국어 · 실시간으로 바뀝니다</div></div>`;
+  scrollGrid();
+}
+let scrollT = 0;
+function scrollGrid() {   // 칸이 넘치면 천천히 위아래로 흘려 보여 준다
+  clearInterval(scrollT);
+  const g = $('grid'), inn = $('gin'); if (!g || !inn) return;
+  const over = inn.scrollHeight - g.clientHeight; if (over <= 4) return;
+  let y = 0, dir = 1, wait = 40;
+  scrollT = setInterval(() => { if (wait > 0) { wait--; return; } y += dir * 1; if (y >= over || y <= 0) { dir = -dir; wait = 60; y = Math.max(0, Math.min(over, y)); } inn.style.transform = `translateY(${-y}px)`; }, 40);
+}
+
+/* ───────── 시작 ───────── */
+(async () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  loadingView();
+  try { CS = await crewStore(); } catch { stop('연결하지 못했어요', '인터넷 연결을 확인하고 새로 고침해 주세요.'); return; }
+  try { CFG = { ...CREW_DEF, ...(await CS.getConfig()) }; } catch { /* 기본값 */ }
+  if (h === 'board') {
+    document.title = '전광판 · 모닝크루 완주 챌린지';
+    CS.watchCrew(list => { STUDS = list; renderBoard(); }, () => {});
+    setInterval(async () => { try { CFG = { ...CREW_DEF, ...(await CS.getConfig()) }; } catch {} renderBoard(); }, 60000);
+    return;
+  }
+  const token = ((location.hash.match(/^#s-([a-z0-9-]+)$/) || [])[1] || new URLSearchParams(location.search).get('s') || '').split('-').pop();
+  if (!token) { stop('링크를 확인해 주세요', '선생님이 보내 준 내 리포트 링크에서 “오늘의 퀴즈”를 눌러 들어와요.'); return; }
+  loadingView('입장하는 중');
+  try { PID = await CS.login(token); }
+  catch { stop('입장하지 못했어요', '인터넷 연결을 확인하고 새로 고침해 주세요. 계속 안 되면 선생님께 말씀해 주세요.'); return; }
+  IDS = await CS.getIds(PID).catch(() => null);
+  if (!IDS) { stop('모닝크루 명단에서 찾지 못했어요', '모닝크루 학생이라면 선생님께 이 화면을 보여 주세요.'); return; }
+  try { await CS.ensureMine(PID, IDS.days); } catch { stop('입장하지 못했어요', '잠시 뒤 다시 들어와 주세요.'); return; }
+  await loadTodayQuiz();
+  CS.watchCrew(list => { STUDS = list; refresh(); }, () => toast('순위를 불러오지 못했어요.'));
+  // 여는 시각이 되면 문제를 다시 불러온다
+  setInterval(async () => { if (screen !== 'home') return; await loadTodayQuiz(); refresh(); }, 30000);
+})();
+</script>
+</body>
+</html>

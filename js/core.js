@@ -552,3 +552,24 @@ export function hexCardSVG(p, name = '') {
 // 이름 초성: 김민지 → ㄱㅁㅈ (OMR 이름 칸에는 초성만 쓴다)
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 export const initials = name => [...String(name || '').replace(/\s/g, '')].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch; }).join('');
+
+// ------------------------------------------------ 모닝크루 퀴즈 게임 (quiz.html)
+// 모닝크루 수강 요일 → [1..5] (월=1)
+export function crewDays(s) {
+  const t = String(s || '');
+  if (!t || /월\s*~\s*금/.test(t)) return [1, 2, 3, 4, 5];
+  const out = [...new Set([...t].map(ch => '일월화수목금토'.indexOf(ch)).filter(k => k >= 1 && k <= 5))].sort();
+  return out.length ? out : [1, 2, 3, 4, 5];
+}
+// 퀴즈 문제 붙여 넣기: 한 줄에 "문장 | O | 해설 | 유형" (해설·유형은 생략 가능)
+export function parseCrewQs(text) {
+  const qs = [], errs = [];
+  String(text || '').split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const p = line.split(/\s*\|\s*/);
+    const a = String(p[1] || '').trim().toUpperCase().replace(/^[○ㅇ0]$/, 'O').replace(/^[×✕]$/, 'X');
+    if (!p[0] || !/^[OX]$/.test(a)) { errs.push(`${i + 1}째 줄: "문장 | O 또는 X | 해설" 꼴이 아닙니다`); return; }
+    qs.push({ q: p[0].trim(), a, e: (p[2] || '').trim(), type: (p[3] || '').trim() });
+  });
+  return { qs, errs };
+}
