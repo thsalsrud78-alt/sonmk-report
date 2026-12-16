@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMR 답안지</title>
+<style>
+  @page { size: A4; margin: 0 }
+  html, body { margin: 0; background: #e9e7e4 }
+  body { font-family: "Paperlogy", "Pretendard", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif }
+  svg.sheet { display: block; width: 210mm; height: 297mm; background: #fff; margin: 0 auto 8mm; break-after: page; page-break-after: always }
+  svg.sheet:last-child { break-after: auto; page-break-after: auto }
+  .bar { position: sticky; top: 0; font: 14px/1.5 sans-serif; padding: 10px 14px; background: #17171A; color: #fff; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; z-index: 2 }
+  .bar button { font: inherit; font-weight: 700; padding: 8px 14px; cursor: pointer; min-height: 40px }
+  .bar .note { color: #F8E9DF }
+  @media print { .bar { display: none } html, body { background: #fff } svg.sheet { margin: 0 } }
+</style>
+</head>
+<body>
+<div class="bar"><span id="what"></span><button id="printBtn">인쇄</button><span class="note" id="printNote"></span><span>용지 A4 · 배율 100%(실제 크기) · 여백 없음</span></div>
+<div id="pages"></div>
+<script type="module">
+import { initials } from './js/core.js';
+import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME_BOX, SHEET, phoneBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
+
+const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반' };
+const WEEKS = { 모닝: 4, 상산: 8, 연합: 8 };          // 전체 주차
+const PER = { 모닝: 5, 상산: 5, 연합: 5 };            // 주당 회차 (상산은 정해지면 #n= 으로)
+const tag = (g, w, r) => g === '모닝' ? `${w}주차 ${r}회 (${(w - 1) * 5 + r}일째)` : `${w}주차 ${r}회`;
+
+// 무엇을 찍을지: #g=연합&w=1-8&r=1-5&s=1-2 (주차·회 고정 공용, s = 45문항 넘는 과제의 장)
+//  /  #print (관리 페이지가 넘긴 학생별 OMR)  /  #s=1-2 (빈 공용 1~2장)  /  없음 (빈 공용 1장)
+function plan() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.has('print')) {
+    try { const p = JSON.parse(localStorage.getItem('sonmk-omr-print')); if (p && p.sheets) return p; } catch {}
+  }
+  const rng = (v, d) => { const [a, b] = (v || d).split('-').map(Number); return [a, b || a]; };
+  const [s0, s1] = rng(h.get('s') || h.get('sheet'), '1-1').map(x => Math.min(SHEET.count, Math.max(1, x || 1)));
+  const g = h.get('g');
+  if (g && LABEL[g]) {
+    const [w0, w1] = rng(h.get('w'), `1-${WEEKS[g]}`), [r0, r1] = rng(h.get('r'), `1-${+h.get('n') || PER[g]}`);
+    const sheets = [];
+    for (let w = w0; w <= w1; w++) for (let r = r0; r <= r1; r++) for (let k = s0; k <= s1; k++) sheets.push({ group: g, week: w, round: r, sheet: k });
+    return { title: `${LABEL[g]} ${w0}${w1 !== w0 ? `~${w1}` : ''}주차 × ${r0}${r1 !== r0 ? `~${r1}` : ''}회 공용${s1 > 1 ? ` (${s0}~${s1}장)` : ''}`, sheets };
+  }
+  const sheets = []; for (let k = s0; k <= s1; k++) sheets.push({ sheet: k });
+  return { title: `빈 공용 답안지${s1 > 1 ? ` ${s0}~${s1}장` : ''}`, sheets };
+}
+
+function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
+  const off = (sheet - 1) * Q.count;
+  const s = [];
+  const t = (x, y, txt, size, opt = '') => s.push(`<text x="${x}" y="${y}" font-size="${size}" ${opt}>${txt}</text>`);
+  const bub = (x, y, label, filled) => {
+    s.push(`<circle cx="${x}" cy="${y}" r="${BUBBLE_R}" fill="${filled ? '#000' : 'none'}" stroke="${filled ? '#000' : '#666'}" stroke-width="0.28"/>`);
+    if (!filled && label !== '') t(x, y + 0.95, label, 2.6, 'text-anchor="middle" fill="#bdbdbd"');
+  };
+  for (const [cx, cy] of MARK.centers) { const h = MARK.size / 2; s.push(`<rect x="${cx - h}" y="${cy - h}" width="${MARK.size}" height="${MARK.size}" fill="#000"/>`); }
+
+  t(26, 15.5, '국어는 손민경', 3.2, 'font-weight="700" fill="#17171A"');
+  t(26, 24, 'OMR 답안지', 7, 'font-weight="800" fill="#17171A"');
+  if (group) t(184, 15.5, `${LABEL[group]}`, 3.2, 'text-anchor="end" font-weight="700" fill="#17171A"');
+  if (group && week && round) t(184, 24, `${week}주차 ${round}회${sheet > 1 ? ` · ${sheet}장` : ''}`, 6.4, 'text-anchor="end" font-weight="800" fill="#E2511C"');
+  else if (sheet > 1) t(184, 24, `${sheet}장 · ${off + 1}~${off + Q.count}번`, 5, 'text-anchor="end" font-weight="800" fill="#E2511C"');
+  s.push(`<line x1="26" y1="27.6" x2="184" y2="27.6" stroke="#17171A" stroke-width="0.4"/>`);
+
+  // 이름(크게) · 시험
+  t(26, 35.6, '이름', 3.4, 'font-weight="800"');
+  t(26, 39.8, '초성만', 2.6, 'font-weight="700" fill="#B83F0E"');
+  s.push(`<rect x="${NAME_BOX.x0}" y="${NAME_BOX.y0}" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="${NAME_BOX.y1 - NAME_BOX.y0}" fill="none" stroke="#17171A" stroke-width="0.45"/>`);
+  if (name) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 38.2, initials(name), 5, 'text-anchor="middle" font-weight="700" letter-spacing="1.5"');
+  else t(NAME_BOX.x1 - 1.5, NAME_BOX.y1 - 1.3, '예) 김민지 → ㄱㅁㅈ', 2.3, 'text-anchor="end" fill="#9a9a9a"');
+  t(26, 48.2, '시험', 3.2, 'font-weight="700"');
+  s.push(`<rect x="${NAME_BOX.x0}" y="43.5" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="6.5" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
+  if (group && week && round) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 48, `${LABEL[group]} · ${group === '모닝' ? `${(week - 1) * 5 + round}일째` : `${week}주차 ${round}회`}${sheet > 1 ? ` · ${sheet}장` : ''}`, 3.1, 'text-anchor="middle" font-weight="700"');
+
+  // 본인 휴대폰 번호: 010 뒤 8자리 (학생별 OMR은 미리 칠해 인쇄)
+  const P = PHONE.cols, pc = (P[0] + P[P.length - 1]) / 2;
+  const digits = phone && /^\d{8}$/.test(phone) ? phone.split('').map(Number) : null;
+  t(pc, 31.3, '본인 휴대폰 번호', 3.1, 'font-weight="800" text-anchor="middle"');
+  t(pc, 34.3, digits ? '미리 칠해 두었습니다. 내 번호가 맞는지 확인하세요' : '010 다음 8자리 (가운데 4자리 · 끝 4자리)', 2.4, 'text-anchor="middle" fill="#555"');
+  t(P[0] - 4.8, 38.7, '010 –', 3.2, 'font-weight="800" text-anchor="end"');
+  for (let c = 0; c < P.length; c++) {
+    s.push(`<rect x="${P[c] - 2.9}" y="35.4" width="5.8" height="3.9" fill="none" stroke="#17171A" stroke-width="0.25"/>`);
+    if (digits) t(P[c], 38.5, digits[c], 3, 'text-anchor="middle" font-weight="700"');
+    for (let d = 0; d < 10; d++) { const [bx, by] = phoneBubble(c, d); bub(bx, by, d, digits && digits[c] === d); }
+  }
+  t((P[3] + P[4]) / 2, 38.7, '–', 3.2, 'font-weight="800" text-anchor="middle"');
+  const ph = 9 * PHONE.dy + 7.5;
+  s.push(`<rect x="${P[0] - 4}" y="${PHONE.y0 - 4}" width="${P[3] - P[0] + 8}" height="${ph}" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
+  s.push(`<rect x="${P[4] - 4}" y="${PHONE.y0 - 4}" width="${P[7] - P[4] + 8}" height="${ph}" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
+
+  // 장 (45문항이 넘는 과제: 이 장의 칸이 칠해져 인쇄된다)
+  t(SHEET.x, 37.8, '장', 3.2, 'font-weight="700" text-anchor="middle"');
+  for (let k = 0; k < SHEET.count; k++) { const [bx, by] = sheetBubble(k); bub(bx, by, k + 1, k + 1 === sheet); }
+  s.push(`<rect x="${SHEET.x - 4.5}" y="${SHEET.y0 - 4}" width="9" height="${(SHEET.count - 1) * SHEET.dy + 8}" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
+
+  // 유의 사항
+  const notes = [
+    '컴퓨터용 사인펜으로만 칠합니다. 연필·볼펜은 읽히지 않습니다.',
+    '칸을 꽉 채웁니다. 고칠 때는 수정테이프로 완전히 덮습니다.',
+    digits ? '이름 초성과 휴대폰 번호가 미리 인쇄돼 있습니다. 내 것인지 확인합니다.' : '이름은 초성만 쓰고(ㄱㅁㅈ), 휴대폰 010 뒤 8자리를 칠합니다.',
+    '문항 수만큼 칠합니다(15문항이면 1~15번). O/X는 ①=O, ②=X.',
+    '모서리 검은 네모, 장 칸, 시험 코드 띠를 가리지 않습니다.',
+    '사진은 네 모서리가 다 나오게 위에서 찍거나, 스캔합니다.',
+  ];
+  t(26, 57, '유의 사항', 3.3, 'font-weight="700"');
+  notes.forEach((n, i) => t(26, 62.5 + i * 5, `${i + 1}. ${n}`, 2.7));
+  t(26, 93, '바르게 칠한 예', 2.85, 'fill="#555"');
+  s.push(`<circle cx="50" cy="92" r="${BUBBLE_R}" fill="#000"/>`);
+  t(58, 93, '안 되는 예', 2.85, 'fill="#555"');
+  s.push(`<circle cx="76" cy="92" r="${BUBBLE_R}" fill="none" stroke="#666" stroke-width="0.28"/><line x1="74.2" y1="93.6" x2="77.8" y2="90.4" stroke="#000" stroke-width="0.6"/>`);
+  s.push(`<circle cx="84" cy="92" r="${BUBBLE_R}" fill="none" stroke="#666" stroke-width="0.28"/><text x="84" y="93.3" font-size="3.4" text-anchor="middle" font-weight="700">✓</text>`);
+  s.push(`<circle cx="92" cy="92" r="${BUBBLE_R}" fill="none" stroke="#9a9a9a" stroke-width="0.9"/>`);
+
+  // 시험 코드 띠 (관리용, 미리 칠함): 반 · 주차 · 회
+  s.push(`<rect x="22" y="${CODE.y - 6.5}" width="160" height="11" fill="none" stroke="#17171A" stroke-width="0.25" stroke-dasharray="1 0.8"/>`);
+  t(24, CODE.y - 3.4, '시험 코드', 2.4, 'font-weight="700"');
+  t(24, CODE.y + 0.4, '관리용 ·', 2.2, 'fill="#555"');
+  t(24, CODE.y + 3.2, '칠하지 않음', 2.2, 'fill="#555"');
+  const gi = group ? CODE_GROUPS.indexOf(group) : -1;
+  CODE.group.forEach((x, i) => { t(x, CODE.y - 3.4, ['모닝', '상산', '연합'][i], 2.1, 'text-anchor="middle" fill="#555"'); bub(x, CODE.y + 1, '', i === gi); });
+  t(64, CODE.y + 1.8, '주차', 2.4, 'font-weight="700"');
+  CODE.week.forEach((x, i) => bub(x, CODE.y + 1, i + 1, week === i + 1));
+  t(122, CODE.y + 1.8, '회', 2.4, 'font-weight="700"');
+  CODE.round.forEach((x, i) => bub(x, CODE.y + 1, i + 1, round === i + 1));
+
+  // 답안
+  s.push(`<line x1="20" y1="${Q.y0 - 10}" x2="200" y2="${Q.y0 - 10}" stroke="#17171A" stroke-width="0.5"/>`);
+  t(26, Q.y0 - 12, '답안', 3.6, 'font-weight="800"');
+  for (let c = 0; c < 3; c++) {
+    const x = Q.colX[c] + Q.firstBubbleDx;
+    for (let k = 0; k < 5; k++) t(x + k * Q.dx, Q.y0 - 5.2, '①②③④⑤'[k], 2.8, 'text-anchor="middle" fill="#555"');
+  }
+  for (let n = 1; n <= Q.count; n++) {
+    const [lx, ly] = qLabel(n);
+    t(lx + 4, ly + 1.1, n + off, 3.2, 'font-weight="700" text-anchor="end"');
+    if ((n - 1) % Q.perCol % 5 === 4 && n % Q.perCol !== 0) s.push(`<line x1="${lx - 3}" y1="${ly + Q.dy / 2}" x2="${lx + Q.firstBubbleDx + 4 * Q.dx + 4}" y2="${ly + Q.dy / 2}" stroke="#cfcfcf" stroke-width="0.25"/>`);
+    for (let k = 0; k < 5; k++) { const [bx, by] = qBubble(n, k); bub(bx, by, k + 1, false); }
+  }
+  t(105, 280, '국어 손민경', 2.8, 'text-anchor="middle" fill="#777"');
+  return `<svg class="sheet" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">${s.join('')}</svg>`;
+}
+
+const p = plan();
+document.getElementById('what').textContent = `${p.title} · ${p.sheets.length}장`;
+document.getElementById('pages').innerHTML = p.sheets.map(sheetSVG).join('');
+document.getElementById('printBtn').onclick = () => {
+  try { window.print(); } catch (e) {}
+  setTimeout(() => { document.getElementById('printNote').textContent = '인쇄 창이 안 뜨면: 이 화면이 미리보기 안이라 막힌 것입니다. 받은 PDF를 인쇄하거나, 실제 사이트에서 여세요.'; }, 800);
+};
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>

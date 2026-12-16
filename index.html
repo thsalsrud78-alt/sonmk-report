@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손민경 국어 학습 리포트</title>
+<meta name="claude:search" content="국어 학원 학생이 받은 링크로 들어와 학부모 휴대폰 번호 뒤 4자리를 넣으면 시험 점수 추이, 유형별 정답률, 강점과 약점, 클리닉 처방, 틀린 문항 목록을 보는 학습 리포트. 종이색 바탕에 검정과 주황으로 정리한 휴대폰용 화면. 성적 리포트, 오답 분석, OMR 채점 결과.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .pin{max-width:340px}
+  .pin input{font-size:28px;letter-spacing:.4em;text-align:center}
+  .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 2px}
+  .kv .l{font-size:12.5px;color:var(--gray)}
+  svg.chart{width:100%;height:170px;display:block}
+  .clin{background:var(--hl);padding:12px 14px;margin-top:10px}
+  .clin b{color:var(--or-d)}
+  .wl{font-size:14px;margin:4px 0 0}
+  .wl span{display:inline-block;margin:0 10px 2px 0}
+  .up{border:1.5px solid var(--ink);padding:12px 14px;margin-top:16px;background:#fff}
+  .up h2{font-size:17px}
+  .pick{display:block;text-align:center;background:var(--ink);color:#fff;font-weight:700;padding:12px;margin:10px 0;cursor:pointer}
+  .pick input{display:none}
+  .ansgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6em,1fr));gap:6px;margin:10px 0}
+  .ansgrid label{margin:0;font-weight:700;font-size:13px;border:1px solid var(--rule);padding:3px 4px;display:flex;align-items:center;gap:3px}
+  .ansgrid label.f{border-color:var(--or);background:var(--hl)}
+  .ansgrid select{padding:2px;font-size:15px;border:0;background:transparent;width:auto}
+  .upthumb{max-width:120px;border:1px solid var(--rule);float:right;margin:0 0 6px 10px}
+  .ansgrid label.u{opacity:.35}
+  .att{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.9em,1fr));gap:4px;margin:6px 0 2px}
+  .att div{border:1px solid var(--rule);text-align:center;font-size:11.5px;line-height:1.25;padding:4px 0;background:#fff}
+  .att div b{display:block;font-size:14px}
+  .att .done{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .att .late{background:var(--hl);color:var(--or-d);border-color:var(--or)}
+  .att .miss{border-color:var(--or);color:var(--or-d)}
+  .att .pend{border:1.5px dashed var(--ink)}
+  .att .off,.att .todo{color:#b5b3b0}
+  .attkey{font-size:12px;color:var(--gray)}
+  .weeks{margin-top:6px}
+  .wrow{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.4em;gap:6px;align-items:center;margin:3px 0}
+  .wrow .att{margin:0}
+  .wrow .wl{font-size:13px;font-weight:700}
+  .wrow .wn{font-size:13px;font-weight:700;text-align:right}
+  .wrow.future{opacity:.45}
+  .cwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.rounds{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  .rounds th{background:var(--ink);color:#fff;font-weight:700;padding:6px 8px;text-align:left;font-size:12.5px}
+  .rounds td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+  .rounds td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .rounds tr.last td{background:var(--hl)}
+  .rounds .w{color:var(--gray);font-size:12.5px}
+  details.more>summary{font-weight:700;margin-top:8px}
+  [hidden]{display:none!important}
+  .sheets{margin:8px 0 0;font-size:14px}
+  .sheets span{display:inline-block;margin:0 6px 4px 0;padding:2px 8px;border:1px solid var(--rule)}
+  .sheets span.ok{border-color:var(--ink);background:var(--ink);color:#fff}
+  .hexcard{max-width:420px;margin:8px 0}.hexcard svg{width:100%;height:auto;display:block;border:1px solid #D9D7D3}
+  .nm{display:flex;align-items:center;gap:8px;margin:0 0 6px}.nm span{font-size:13px;color:var(--mute,#6b6b70)}.nm img{height:34px;border:1px solid #D9D7D3;background:#fff}
+  .done{background:var(--ink);color:#fff;padding:12px 14px;margin:10px 0 0;display:flex;flex-direction:column;gap:2px}
+  .done b{font-size:18px;color:#fff}.done span{font-size:13.5px;color:#DFDEDD}
+  .ok-t{color:var(--ink)}
+  #upList{margin:8px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="rh"><span>손민경 국어</span><span>학습 리포트</span></div>
+  <div id="demoNote" class="demo" hidden>체험 모드 화면입니다. <a href="admin.html">관리 페이지</a>에서 시험·명단을 넣고 채점하면 여기서 볼 수 있습니다.</div>
+
+  <section id="upBox" class="up" hidden>
+    <h2>과제 OMR 제출</h2>
+    <p class="muted" style="margin:2px 0 0">컴퓨터용 사인펜으로 칠한 OMR을 네 모서리가 다 나오게 위에서 찍거나, 스캔한 파일을 올리세요. 회차가 인쇄된 OMR은 과제가 자동으로 골라집니다.</p>
+    <div id="upList"></div>
+    <label for="upTest">제출할 과제</label>
+    <select id="upTest"></select>
+    <p class="msg err" id="upDue"></p>
+    <div class="grid2" id="upPick">
+      <label class="pick">사진 찍기<input id="upCam" type="file" accept="image/*" capture="environment"></label>
+      <label class="pick" style="background:#fff;color:var(--ink);border:1.5px solid var(--ink)">사진·스캔 파일 고르기<input id="upFile" type="file" accept="image/*,application/pdf"></label>
+    </div>
+    <div id="upRes"></div>
+  </section>
+
+  <div id="noLink" hidden>
+    <h1>링크를 확인해 주세요</h1>
+    <p>선생님이 보내 드린 학생별 링크로 들어와 주세요.</p>
+  </div>
+
+  <form id="pinForm" class="pin" hidden>
+    <h1>확인 번호</h1>
+    <p class="muted">학부모님 휴대폰 번호 뒤 4자리를 넣어 주세요.</p>
+    <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="확인 번호 4자리">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="remember" style="width:auto"> 이 기기에서 기억하기</label>
+    <div class="row"><button type="submit">리포트 보기</button></div>
+    <p class="msg err" id="pinMsg"></p>
+  </form>
+
+  <div id="rep" hidden></div>
+</div>
+
+<script type="module">
+import { store, isDemo } from './js/store.js';
+import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions } from './js/core.js';
+import { readOMR } from './js/omr-reader.js';
+import { Q, MAX_Q, sheetsFor } from './js/omr-layout.js';
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 링크: #s-kim-minji-토큰 (예전 링크 #s-토큰도 열린다). 이름 부분은 보기용이고 맨 뒤 토큰만 쓴다.
+const token = ((location.hash.match(/^#s-([a-z0-9-]+)$/) || [])[1] || new URLSearchParams(location.search).get('s') || '').split('-').pop() || null;
+const KEY = 'sonmk-report-pin:' + token;
+const pct = (w, n) => (n ? Math.round(((n - w) / n) * 100) : 0);
+let RECEIPTS = {}, LAST_REP = null, GRADED = {}, REFILL = null;   // 내 링크로 낸 기록(제출 즉시 '제출'로 보임), 마지막으로 그린 리포트
+
+if (isDemo) $('demoNote').hidden = false;
+if (!token) { if (isDemo) showSample(); else $('noLink').hidden = false; }
+else {
+  initUpload();
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+  if (saved) open(saved, true); else $('pinForm').hidden = false;
+  $('pinForm').onsubmit = e => { e.preventDefault(); open($('pin').value.trim(), false); };
+}
+
+async function open(pin, auto) {
+  $('pinMsg').textContent = '';
+  if (!/^\d{4}$/.test(pin)) { $('pinForm').hidden = false; $('pinMsg').textContent = '숫자 4자리를 넣어 주세요.'; return; }
+  const timer = setTimeout(() => { $('pinMsg').textContent = '연결이 느립니다. 잠시 후 다시 시도해 주세요.'; }, 10000);
+  try {
+    const db = await store();
+    const rep = await db.getReport(await reportId(token, pin));
+    clearTimeout(timer);
+    if (!rep) {
+      $('pinForm').hidden = false;
+      $('pinMsg').textContent = auto ? '다시 확인 번호를 넣어 주세요.' : '번호가 맞지 않거나 아직 리포트가 없습니다.';
+      try { localStorage.removeItem(KEY); } catch {}
+      return;
+    }
+    if (!auto && $('remember').checked) { try { localStorage.setItem(KEY, pin); } catch {} }
+    $('pinForm').hidden = true;
+    render(rep);
+  } catch (e) {
+    clearTimeout(timer);
+    $('pinForm').hidden = false; $('pinMsg').textContent = '리포트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  }
+}
+
+// ------------------------------------------------ 체험판 예시 화면 (가상 학생·가상 점수, 링크 없이 열었을 때만)
+async function showSample() {
+  const { buildReport, itemStats, TYPES } = await import('./js/core.js');
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const lit = TYPES.filter(t => t[0] === '문학').map(t => t[1]), all = TYPES.filter(t => t[0] !== '문법').map(t => t[1]);
+  const weak = new Set(['〈보기〉 적용(문학)', '추론(이유·전제)']);
+  const day = (k, base = '2026-12-01') => { const d = new Date(base + 'T00:00:00'); d.setDate(d.getDate() + k); return d.toISOString().slice(0, 10); };
+  const tests = [], results = [];
+  const add = (group, week, round, date, n, typesFrom, acc, withDiff) => {
+    const title = `${week}주차 ${round}회`;
+    const answers = Array.from({ length: n }, () => 1 + Math.floor(rnd() * 5));
+    const types = answers.map(() => pick(typesFrom));
+    const diffs = withDiff ? answers.map(() => pick(['하', '하', '중', '중', '중', '상'])) : [];
+    const id = `${group}_${week}_${round}`;
+    tests.push({ id, group, week, round, title, date, answers, types, diffs, ox: false });
+    results.push({ testId: id, code: 'S001', answers: answers.map((a, i) => {
+      const p = acc - (weak.has(types[i]) ? 0.25 : 0) - (diffs[i] === '상' ? 0.2 : diffs[i] === '하' ? -0.1 : 0);
+      return rnd() < p ? a : (a % 5) + 1;
+    }) });
+  };
+  // 독서+문학반: 주마다 5회 — 1·2주차는 5회 모두, 3주차는 3회만 (2·5회 안 냄)
+  for (let w = 1; w <= 3; w++) for (let r = 1; r <= 5; r++) { if (w === 3 && (r === 2 || r === 5)) { tests.push({ id: `연합_${w}_${r}`, group: '연합', week: w, round: r, title: `${w}주차 ${r}회`, date: day(w * 7 + r - 25), answers: Array(30).fill(1), types: [], diffs: [], ox: false }); continue; } add('연합', w, r, day(w * 7 + r - 25), pick([30, 35, 45]), all, 0.6 + w * 0.04, true); }
+  // 상산고반: 주마다 3회 (주당 회차 미정 → 예시 3회)
+  for (let w = 1; w <= 3; w++) for (let r = 1; r <= 3; r++) add('상산', w, r, day(w * 7 + r - 24), pick([13, 15, 20]), lit, 0.62 + w * 0.04, false);
+  // 모닝크루: 4주 × 월~금 중 3주 — 2주차 수요일 결석
+  for (let w = 1; w <= 3; w++) for (let r = 1; r <= 5; r++) { const d = day((w - 1) * 7 + r - 1, '2026-11-23'); if (w === 2 && r === 3) tests.push({ id: `모닝_${w}_${r}`, group: '모닝', week: w, round: r, title: `${w}주차 ${r}회`, date: d, answers: Array(10).fill(1), types: [], diffs: [], ox: false }); else add('모닝', w, r, d, 10, all, 0.7 + w * 0.03, false); }
+  const student = { code: 'S001', name: '예시', classes: ['상산고반', '연합 목반', '모닝크루'], morningDays: '' };
+  const weekly = [{ cls: '연합 목반', week: '3주차', date: '2026-12-04',
+    lesson: '- 데일리 모의고사 4회분 풀이와 해설\n- 독서: 과학 지문 구조도 그리기\n- 문학: 〈보기〉 적용 문항 집중 연습',
+    homework: '- 데일리 모의고사 5~8회 (OMR 제출)\n- 오답 노트: 틀린 문항 근거 문장 표시',
+    items: { S001: { grade: '상', note: '이번 주 과제 4/4 모두 마감 전에 냈고 정답률이 72%에서 81%로 올랐습니다. 추론 문항은 근거 문장을 찾는 연습을 이어 갑니다.' } } }];
+  const po = morningPeriodOptions(tests, {}, '2027-01-03');
+  const rep = buildReport(student, tests, results, itemStats(tests, results), weekly, { perWeek: { 상산: 3 }, morningPeriods: po.filter(o => o.kind === '2주') });
+  $('demoNote').innerHTML = '<b>예시 화면</b>입니다. 가상 학생·가상 점수로 만든 리포트예요. 실제 학생은 선생님이 보낸 링크로 들어와 학부모 번호 뒤 4자리를 넣으면 자기 리포트만 봅니다. <a href="admin.html">관리 페이지</a> · <a href="omr.html">OMR 답안지</a>';
+  render(rep);
+}
+
+let pdfjs = null;
+async function loadPdfjs() {
+  if (pdfjs) return pdfjs;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  pdfjs = window.pdfjsLib; pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return pdfjs;
+}
+// 사진이든 스캔 PDF(첫 쪽)든 캔버스 한 장으로
+async function fileCanvas(f) {
+  let src, w, h;
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+    const lib = await loadPdfjs();
+    const page = await (await lib.getDocument({ data: await f.arrayBuffer() }).promise).getPage(1), vp = page.getViewport({ scale: 2 });
+    src = document.createElement('canvas'); src.width = vp.width; src.height = vp.height;
+    await page.render({ canvasContext: src.getContext('2d'), viewport: vp }).promise; w = src.width; h = src.height;
+  } else {
+    src = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(f)); w = src.width; h = src.height;
+  }
+  const k = Math.min(1, 1600 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+
+// ------------------------------------------------ 학생 OMR 제출 (채점은 선생님이 확인한 뒤 리포트에 올라온다)
+async function initUpload() {
+  const db = await store();
+  const me = await db.getStudent(token).catch(() => null);
+  if (!me) return;
+  const LBL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반' };
+  const tests = (await Promise.all(me.groups.map(g => db.listOpen(g).then(ts => ts.map(t => ({ ...t, group: g, label: `${LBL[g]} ${t.title}` }))).catch(() => [])))).flat();
+  if (!tests.length) return;
+  // 낸 기록은 서버(내 링크 아래)에 남는다. 다른 기기에서 열어도 '제출 완료'가 보인다.
+  let receipts = {};
+  try { for (const r of await db.listReceipts(token)) receipts[r.testId] = r; } catch {}
+  RECEIPTS = receipts; if (LAST_REP) render(LAST_REP);
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const isLate = (t, iso) => t.due && iso && new Date(iso) > new Date(t.due);
+  const fill = keep => {
+    $('upTest').innerHTML = tests.map(t => `<option value="${esc(t.id)}">${receipts[t.id] ? '✓ ' : ''}${esc(t.label)} · ${esc(t.date)}${receipts[t.id] ? ' · 제출 완료' : ''}</option>`).join('');
+    if (keep) $('upTest').value = keep;
+    const rowsH = tests.map(t => {
+      const rc = receipts[t.id], over = t.due && new Date(t.due) < new Date();
+      const gd = GRADED[t.id];   // 리포트(확인 번호로 연 뒤)에 있는 기록 — 종이 OMR 채점 포함
+      const st = rc ? `<b class="ok-t">✓ 제출 완료</b><div class="w">${esc(when(rc.at))}${isLate(t, rc.at) ? ' · 늦은 제출' : ''}</div>`
+        : gd === 'done' || gd === 'late' ? `<b class="ok-t">✓ 채점 완료</b><div class="w">${gd === 'late' ? '늦은 제출' : '종이 OMR 등'}</div>`
+        : gd === 'off' ? '<span class="muted">– 수업 요일 아님</span>'
+        : !LAST_REP ? `<span class="muted">사진 제출 없음<div class="w">종이로 낸 것은 확인 번호를 넣으면 보입니다</div></span>`
+        : over ? '<span class="or">마감 지남 · 미제출</span>' : `<span class="muted">미제출${t.due ? `<div class="w">마감 ${esc(t.due.slice(5).replace('-', '/').replace('T', ' '))}</div>` : ''}</span>`;
+      return `<tr><td>${esc(t.label)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.n}문항</div></td><td class="n">${st}</td></tr>`;
+    });
+    const headH = '<table class="rounds"><thead><tr><th>과제</th><th style="text-align:right">제출</th></tr></thead><tbody>';
+    $('upList').innerHTML = `<h3 style="font-size:15px;margin:10px 0 0">제출 현황</h3>${headH}${rowsH.slice(0, 6).join('')}</tbody></table>${rowsH.length > 6 ? `<details class="more"><summary>이전 ${rowsH.length - 6}개 더 보기</summary>${headH}${rowsH.slice(6).join('')}</tbody></table></details>` : ''}`;
+  };
+  REFILL = () => fill($('upTest').value);
+  const cur = () => tests.find(t => t.id === $('upTest').value);
+  const showDue = () => {
+    const t = cur();
+    $('upDue').className = 'msg err';
+    $('upDue').textContent = t?.due && new Date(t.due) < new Date() ? '마감이 지났습니다. 지금 제출하면 늦은 제출로 기록됩니다.' : '';
+    if (t?.due && new Date(t.due) >= new Date()) { $('upDue').className = 'msg muted'; $('upDue').textContent = `마감 ${t.due.replace('T', ' ')}`; }
+  };
+  const show = () => {
+    const t = cur(); read = null; $('upRes').innerHTML = '';
+    if (t && receipts[t.id]) { $('upPick').hidden = true; $('upDue').textContent = ''; showDone(t, false); }
+    else { $('upPick').hidden = false; showDue(); }
+  };
+  $('upTest').onchange = show;
+  let read = null;
+  fill(); show();
+  $('upBox').hidden = false;
+
+  const onFile = async input => {
+    const f = input.files[0]; if (!f) return;
+    $('upRes').innerHTML = '<p class="muted">읽는 중…</p>';
+    try {
+      const c = await fileCanvas(f);
+      const r = readOMR(c.getContext('2d').getImageData(0, 0, c.width, c.height), MAX_Q);
+      if (!r.ok) { $('upRes').innerHTML = `<p class="msg err">${esc(r.error)}</p>`; input.value = ''; return; }
+      let note = '';
+      if (r.exam) {   // 인쇄된 반·회차로 과제 자동 선택
+        const hit = tests.find(t => t.group === r.exam.group && +t.week === r.exam.week && +t.round === r.exam.round);
+        if (hit) { if (hit.id !== $('upTest').value) note = `OMR에 인쇄된 ${hit.label}(으)로 골랐습니다.`; $('upTest').value = hit.id; }
+        else note = `OMR에 인쇄된 ${LBL[r.exam.group]} ${r.exam.week}주차 ${r.exam.round}회는 지금 제출을 받지 않습니다. 과제를 확인하세요.`;
+      }
+      const t = cur();
+      if (receipts[t.id]) { show(); $('upRes').insertAdjacentHTML('afterbegin', `<p class="msg err">${esc(t.label)}은(는) 이미 제출했습니다. 다시 내야 하면 선생님께 말씀해 주세요.</p>`); input.value = ''; return; }
+      showDue();
+      const tw = 360, tc = document.createElement('canvas'), tk = tw / c.width; tc.width = tw; tc.height = Math.round(c.height * tk);
+      tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height);
+      if (r.offset >= t.n) { $('upRes').innerHTML = `<p class="msg err">${r.sheet}장 답안지입니다. ${esc(t.label)}은(는) ${t.n}문항이라 ${sheetsFor(t.n)}장까지만 있습니다. 과제를 확인하세요.</p>`; input.value = ''; return; }
+      // 45문항이 넘는 과제는 장마다 한 장씩 찍어 모은다
+      if (!read || read.testId !== t.id) read = { testId: t.id, n: t.n, answers: Array(t.n).fill(null), sheets: {}, thumbs: {}, flags: [], edited: false };
+      const lo = r.offset, part = r.answers.slice(0, t.n - lo), hi = lo + part.length;
+      part.forEach((a, i) => { read.answers[lo + i] = a; });
+      read.flags = read.flags.filter(x => x.n <= lo || x.n > hi).concat((r.flags || []).filter(x => x.n <= t.n));
+      read.sheets[r.sheet] = true; read.thumbs[r.sheet] = tc; read.thumb = tc; read.r = r; read.note = note;
+      // OMR 휴대폰 번호가 이 링크 학생의 번호인지 (번호는 서버에 없고 지문만 있다)
+      read.phoneOk = !r.phone ? 'none' : !me.ph ? 'ok' : (await sha256(`${token}:${r.phone}`)) === me.ph ? 'ok' : 'diff';
+      renderRead(t, me);
+    } catch (e) { $('upRes').innerHTML = '<p class="msg err">파일을 열지 못했습니다. 다시 찍거나 다른 파일을 골라 주세요.</p>'; }
+    input.value = '';
+  };
+  $('upCam').onchange = () => onFile($('upCam'));
+  $('upFile').onchange = () => onFile($('upFile'));
+
+  function renderRead(t, me) {
+    const { r } = read;
+    const fl = Object.fromEntries((read.flags || []).map(x => [x.n, x]));
+    const need = sheetsFor(t.n);
+    const miss = Array.from({ length: need }, (_, k) => k + 1).filter(k => !read.sheets[k]);
+    const inMiss = i => miss.includes(Math.floor(i / Q.count) + 1);
+    const lastThumb = read.thumbs[r.sheet];
+    const ph = read.phoneOk;
+    const idMsg = (r.nameImg ? `<div class="nm"><span>OMR 이름 칸(초성)</span><img src="${nameURL(r.nameImg)}" alt="OMR 이름 칸"></div>` : '')
+      + (ph === 'ok' ? `<b>휴대폰 번호 확인 ✓</b> <span class="muted">내 번호와 같습니다.</span>`
+        : ph === 'diff' ? `<span class="or"><b>OMR에 칠한 휴대폰 번호가 내 번호와 다릅니다.</b> 내 답안지가 맞는지, 번호를 바르게 칠했는지 확인하세요. 그대로 내면 선생님이 확인합니다.</span>`
+        : `<span class="or"><b>휴대폰 번호를 읽지 못했습니다.</b> 010 뒤 8자리를 진하게 칠하고 다시 찍어 주세요. 그대로 내면 선생님이 확인합니다.</span>`);
+    const opts = t.ox ? [['', '빈칸'], [1, 'O'], [2, 'X']] : [['', '빈칸'], [1, '①'], [2, '②'], [3, '③'], [4, '④'], [5, '⑤']];
+    const nFlag = Object.keys(fl).length;
+    const sheetInfo = need > 1 ? `<div class="sheets">${Array.from({ length: need }, (_, k) => `<span class="${read.sheets[k + 1] ? 'ok' : ''}">${k + 1}장 ${read.sheets[k + 1] ? '읽음' : '아직'}</span>`).join('')}</div>
+      ${miss.length ? `<p class="msg err" style="margin:4px 0 0">이 과제는 OMR ${need}장입니다. ${miss.join('·')}장도 찍어 올려 주세요. '사진 찍기'를 한 번 더 누르면 됩니다.</p>` : ''}` : '';
+    $('upRes').innerHTML = `<img class="upthumb" src="${lastThumb.toDataURL('image/jpeg', 0.6)}" alt="올린 사진">${sheetInfo}
+      ${read.note ? `<p class="msg ok" style="margin:8px 0 0">${esc(read.note)}</p>` : ''}
+      <p style="margin:8px 0 4px"><b>${esc(t.label)}</b> · ${t.n}문항 (1~${t.n}번)</p>
+      <p style="margin:0 0 4px">${idMsg}</p>
+      <p class="muted" style="margin:0">${nFlag ? `<span class="or">주황 칸 ${nFlag}개를 확인하세요</span> — 빈칸이거나 두 개 칠한 것으로 읽혔습니다. 맞게 골라 주세요.` : '읽은 답을 확인하고 제출하세요.'} 제출은 한 번만 할 수 있어요.</p>
+      <div class="ansgrid" style="clear:both">${read.answers.map((a, i) => `<label class="${inMiss(i) ? 'u' : fl[i + 1] ? 'f' : ''}">${i + 1}<select data-i="${i}" ${inMiss(i) ? 'disabled' : ''}>${opts.map(([v, l]) => `<option value="${v}" ${String(a ?? '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="row"><button id="upSend" ${miss.length ? 'disabled' : ''}>${miss.length ? `${miss.join('·')}장을 올리면 제출할 수 있습니다` : '제출하기'}</button></div><p class="msg" id="upMsg"></p>`;
+    $('upRes').querySelector('.ansgrid').onchange = e => { const i = +e.target.dataset.i; read.answers[i] = e.target.value ? +e.target.value : null; read.edited = true; e.target.closest('label').classList.remove('f'); };
+    $('upSend').onclick = async () => {
+      $('upSend').disabled = true;
+      try {
+        // 여러 장이면 사진을 위아래로 이어 붙여 한 장으로 보낸다
+        const cs = Object.keys(read.thumbs).map(Number).sort((a, b) => a - b).map(k => read.thumbs[k]);
+        const all = document.createElement('canvas'); all.width = cs[0].width; all.height = cs.reduce((h, x) => h + x.height, 0);
+        let y = 0; for (const x of cs) { all.getContext('2d').drawImage(x, 0, y); y += x.height; }
+        const at = await db.submit({ token, code: me.code, testId: t.id, answers: read.answers, flags: (read.flags || []).map(x => x.n), idRead: read.phoneOk || 'none', edited: read.edited, thumb: all.toDataURL('image/jpeg', cs.length > 2 ? 0.5 : 0.6) });
+        receipts[t.id] = { testId: t.id, answers: read.answers.slice(), at: at || new Date().toISOString() };
+        RECEIPTS = receipts; if (LAST_REP) render(LAST_REP);
+        read = null; fill(t.id); $('upPick').hidden = true; $('upDue').textContent = '';
+        await showDone(t, true);
+      } catch (e) {
+        $('upMsg').className = 'msg err';
+        $('upMsg').textContent = /already|permission/i.test(String(e && (e.code || e.message))) ? '이미 제출한 과제입니다. 다시 내야 하면 선생님께 말씀해 주세요.' : '제출하지 못했습니다. 잠시 후 다시 해 주세요.';
+        $('upSend').disabled = false;
+      }
+    };
+  }
+
+  // 제출 완료 + 바로 문항별 분석 (정답은 제출한 뒤에만 내 링크로 열린다)
+  async function showDone(t, just) {
+    const rc = receipts[t.id];
+    $('upRes').innerHTML = `<div class="done"><b>✓ ${esc(t.label)} 과제 업로드 완료</b><span>${esc(when(rc.at))}${isLate(t, rc.at) ? ' · 늦은 제출' : ''}</span></div><p class="muted" id="anaWait">분석을 불러오는 중…</p>`;
+    let key = null; try { key = await db.getKey(token, t.id); } catch {}
+    const html = key ? analysis(key, rc.answers || []) : '<p class="muted">이 과제는 채점 정보가 아직 없습니다. 선생님 확인 뒤 리포트에 올라옵니다.</p>';
+    $('upRes').innerHTML = `<div class="done"><b>✓ ${esc(t.label)} 과제 업로드 완료</b><span>${esc(when(rc.at))}${isLate(t, rc.at) ? ' · 늦은 제출' : ''}</span></div>
+      ${just ? '<p class="muted" style="margin:6px 0 0">잘 제출됐어요. 아래에서 바로 채점 결과와 틀린 문항을 확인하세요.</p>' : ''}${html}
+      <p class="muted" style="margin:10px 0 0">한 번 낸 과제는 다시 낼 수 없어요. 잘못 냈으면 선생님께 말씀해 주세요. 아래 리포트에는 선생님 확인 뒤 반영됩니다.</p>`;
+  }
+}
+
+function nameURL(im) {
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  c.getContext('2d').putImageData(new ImageData(im.data, im.width, im.height), 0, 0);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+// 제출한 답 즉시 분석: 점수 → 틀린 문항(내 답→정답·유형·난도) → 많이 틀린 유형과 처방
+function analysis(key, mine) {
+  const g = grade({ answers: key.answers, types: key.types }, mine);
+  const pctv = g.total ? Math.round((g.right / g.total) * 100) : 0;
+  const ax = a => (a == null ? '빈칸' : ansText(a, key.ox));
+  const by = {};
+  key.answers.forEach((a, i) => { const ty = (key.types || [])[i]; if (a == null || !ty) return; (by[ty] = by[ty] || { type: ty, tried: 0, wrong: 0 }).tried++; });
+  for (const w of g.wrong) if (w.type && by[w.type]) by[w.type].wrong++;
+  const types = Object.values(by).filter(x => x.wrong).sort((a, b) => b.wrong / b.tried - a.wrong / a.tried || b.wrong - a.wrong);
+  const dd = { 하: [0, 0], 중: [0, 0], 상: [0, 0] };
+  key.answers.forEach((a, i) => { const d = (key.diffs || [])[i]; if (a != null && dd[d]) dd[d][0]++; });
+  for (const w of g.wrong) { const d = (key.diffs || [])[w.n - 1]; if (dd[d]) dd[d][1]++; }
+  const hasDiff = Object.values(dd).some(v => v[0]);
+  const focus = types.filter(x => x.wrong >= 2 || x.wrong / x.tried >= 0.5).slice(0, 2);
+  return `<div class="kv" style="margin-top:12px"><div><div class="l">이번 점수</div><div class="big">${g.right}<span style="font-size:16px">/${g.total}</span></div></div><div><div class="l">정답률</div><div class="big">${pctv}<span style="font-size:16px">%</span></div></div></div>
+    ${g.wrong.length ? `<h3 style="font-size:15px;margin:12px 0 4px">틀린 문항 ${g.wrong.length}개</h3>
+    <table class="rounds"><thead><tr><th>번호</th><th>내 답 → 정답</th><th>유형</th>${hasDiff ? '<th>난도</th>' : ''}</tr></thead><tbody>${g.wrong.map(w => `<tr><td><b>${w.n}번</b></td><td>${esc(ax(w.mine))} → <b>${esc(ax(w.ans))}</b></td><td>${esc(w.type || '-')}</td>${hasDiff ? `<td>${esc((key.diffs || [])[w.n - 1] || '-')}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<p style="margin:10px 0 0"><b>모두 맞혔습니다!</b></p>'}
+    ${types.length ? `<h3 style="font-size:15px;margin:14px 0 4px">틀린 유형</h3>${types.map(x => `<div class="bar ${focus.includes(x) ? 'weak' : ''}"><span>${esc(x.type)}</span><span class="track"><span class="fill" style="display:block;width:${Math.round((1 - x.wrong / x.tried) * 100)}%"></span></span><span class="v">${x.wrong}/${x.tried}</span></div>`).join('')}<p class="muted" style="margin:2px 0 0">틀린 수/문항 수 · 막대는 맞힌 비율</p>` : ''}
+    ${hasDiff ? `<p style="margin:10px 0 0">${['하', '중', '상'].filter(d => dd[d][0]).map(d => `<span class="tag ${dd[d][1] ? 'or' : ''}">난도 ${d} · ${dd[d][1]}/${dd[d][0]} 틀림</span>`).join('')}</p>` : ''}
+    ${focus.length ? `<div class="clin"><b>다음에 이렇게 풀어 보세요</b>${focus.map(x => `<p style="margin:6px 0 0"><span class="tag or">${esc(x.type)}</span> ${esc(TIPS[x.type] || '틀린 문항의 근거 문장을 지문에서 다시 찾아 표시해 보세요.')}</p>`).join('')}</div>` : ''}`;
+}
+
+// 점수 추이 (정답률 %) — 회차가 많으면 옆으로 넘겨 보고, 처음엔 가장 최근 쪽이 보인다
+function chart(tests) {
+  if (!tests.length) return '<p class="muted">아직 채점한 시험이 없습니다.</p>';
+  const id = 'c' + Math.random().toString(36).slice(2, 7);
+  requestAnimationFrame(() => {
+    const svg = document.getElementById(id); if (!svg) return;
+    const box = svg.parentElement;
+    const draw = () => {
+      const n = tests.length, L = 14, R = 36, T = 16, B = 26, H = 170;   // 눈금 숫자는 오른쪽(최근 쪽)에 둔다
+      const W = Math.max(box.clientWidth || 320, L + R + (n - 1) * 30);
+      svg.style.width = W + 'px'; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const gap = n > 1 ? (W - L - R) / (n - 1) : W;
+      const xs = i => (n === 1 ? (L + W - R) / 2 : L + i * gap);
+      const ys = v => T + (1 - v / 100) * (H - T - B);
+      const v = tests.map(t => (t.total ? Math.round((t.right / t.total) * 100) : 0));
+      let s = [0, 50, 100].map(g => `<line x1="${L}" x2="${W - R}" y1="${ys(g)}" y2="${ys(g)}" stroke="#DFDEDD"/><text x="${W - R + 14}" y="${ys(g) + 4}" font-size="11" text-anchor="start" fill="#6b6b6c">${g}</text>`).join('');
+      s += `<polyline fill="none" stroke="#17171A" stroke-width="2" points="${v.map((y, i) => `${xs(i)},${ys(y)}`).join(' ')}"/>`;
+      v.forEach((y, i) => {
+        const last = i === n - 1;
+        s += `<circle cx="${xs(i)}" cy="${ys(y)}" r="${last ? 5 : 3.5}" fill="${last ? '#E2511C' : '#17171A'}"><title>${esc(tests[i].title)} ${tests[i].right}/${tests[i].total}</title></circle>`;
+        if (last || gap >= 26) s += `<text x="${xs(i)}" y="${ys(y) - 9}" font-size="11" text-anchor="middle" font-weight="700" fill="${last ? '#B83F0E' : '#17171A'}">${y}</text>`;
+      });
+      const step = Math.max(1, Math.ceil(36 / gap));
+      tests.forEach((t, i) => { if ((n - 1 - i) % step === 0) s += `<text x="${xs(i)}" y="${H - 7}" font-size="10.5" text-anchor="middle" fill="#6b6b6c">${esc((t.date || '').slice(5).replace('-', '/'))}</text>`; });
+      svg.innerHTML = s;
+      box.scrollLeft = box.scrollWidth;
+    };
+    draw(); new ResizeObserver(draw).observe(box);
+  });
+  return `<div class="cwrap"><svg class="chart" id="${id}" role="img" aria-label="회차별 정답률 추이"></svg></div><p class="muted">회차마다 정답률(%) · 주황 점이 가장 최근${tests.length > 10 ? ' · 옆으로 밀면 지난 회차' : ''}</p>`;
+}
+
+// 모든 회차를 한 표로 (최근 회차가 위). 10회를 넘으면 나머지는 접어 둔다.
+function rounds(tests, label) {
+  if (!tests.length) return '';
+  const row = (t, last) => {
+    const p = t.total ? Math.round((t.right / t.total) * 100) : 0;
+    return `<tr class="${last ? 'last' : ''}"><td>${esc(t.title)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.total}문항</div></td><td class="n"><b>${t.right}</b>/${t.total}</td><td class="n">${p}%</td><td class="n">${t.wrong.length}</td></tr>`;
+  };
+  const list = tests.slice().reverse();
+  const head = `<table class="rounds"><thead><tr><th>${esc(label)}</th><th style="text-align:right">점수</th><th style="text-align:right">정답률</th><th style="text-align:right">틀린 수</th></tr></thead><tbody>`;
+  const first = list.slice(0, 10), rest = list.slice(10);
+  return `<h3 style="font-size:15px;margin:16px 0 0">${esc(label)} 한눈에 보기 <span class="muted" style="font-weight:400">· 전체 ${tests.length}회</span></h3>
+    ${head}${first.map((t, i) => row(t, i === 0)).join('')}</tbody></table>
+    ${rest.length ? `<details class="more"><summary>이전 ${rest.length}회 더 보기</summary>${head}${rest.map(t => row(t, false)).join('')}</tbody></table></details>` : ''}`;
+}
+const avgPct = ts => { const r = ts.reduce((a, t) => a + t.right, 0), n = ts.reduce((a, t) => a + t.total, 0); return n ? Math.round((r / n) * 100) : null; };
+
+const bars = (list, label, weakSet) => list.map(x => `<div class="bar ${weakSet?.has(x[label]) ? 'weak' : ''}"><span>${esc(x[label])}</span><span class="track"><span class="fill" style="display:block;width:${pct(x.wrong, x.tried)}%"></span></span><span class="v">${x.tried ? pct(x.wrong, x.tried) + '%' : '-'}</span></div>`).join('');
+function wrongList(tests, showDiff) {
+  const one = (t, i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(t.title)} <span class="muted">${esc(t.date)} · ${t.right}/${t.total}</span></summary>
+    ${t.wrong.length ? `<div class="wl">${t.wrong.map(w => `<span><b>${w.n}번</b> ${esc(ansText(w.mine, t.ox))}→${esc(ansText(w.ans, t.ox))}${w.type ? ` · ${esc(w.type)}` : ''}${showDiff && w.diff ? ` · 난도 ${esc(w.diff)}` : ''}</span>`).join('')}</div>` : '<p class="wl">모두 맞혔습니다.</p>'}</details>`;
+  const list = tests.slice().reverse();
+  return list.slice(0, 5).map(one).join('') + (list.length > 5 ? `<details class="more"><summary>이전 ${list.length - 5}회 틀린 문항</summary>${list.slice(5).map((t, i) => one(t, 1)).join('')}</details>` : '');
+}
+const latest = ts => ts[ts.length - 1];
+// 출결·제출 한눈에: 주차마다 한 줄, 그 주 1회~주당 회차 칸 (아직 안 한 회차는 빈칸)
+function attGrid(grid, per, weeksN, word) {
+  const st = c => ((c.state === 'miss' || c.state === 'todo') && c.id && RECEIPTS[c.id] ? 'pend' : c.state);
+  const unit = word === '출석' ? '일' : '회';
+  const rows = [];
+  let gotAll = 0, dueAll = 0, lateAll = 0;
+  for (let w = 1; w <= (weeksN || 8); w++) {
+    const cells = [];
+    let got = 0, due = 0;
+    for (let r = 1; r <= (per || 5); r++) {
+      const c = (grid || []).find(x => +x.week === w && +x.round === r), k = c ? st(c) : 'none';
+      if (['done', 'late', 'pend'].includes(k)) got++;
+      if (['done', 'late', 'pend', 'miss'].includes(k)) due++;
+      if (k === 'late') lateAll++;
+      const mk = { done: '✓', late: '늦음', miss: '✗', pend: '제출', off: '–', todo: '', none: '' }[k];
+      cells.push(`<div class="${k === 'none' ? 'todo' : k}" title="${esc(c?.date || '')}"><b>${r}</b>${mk}</div>`);
+    }
+    gotAll += got; dueAll += due;
+    const any = (grid || []).some(x => +x.week === w);
+    rows.push(`<div class="wrow${any ? '' : ' future'}"><span class="wl">${w}주차</span><div class="att" style="grid-template-columns:repeat(${per || 5},minmax(0,1fr))">${cells.join('')}</div><span class="wn">${due ? `${got}/${due}${unit}` : ''}</span></div>`);
+  }
+  return `<h3 style="font-size:15px;margin:16px 0 0">${word} 한눈에 <span class="muted" style="font-weight:400">${gotAll}/${dueAll}${unit}${lateAll ? ` · 늦음 ${lateAll}` : ''}</span></h3>
+    <div class="weeks">${rows.join('')}</div>
+    <p class="attkey">✓ ${word === '출석' ? '출석(시험 제출)' : '제출·채점'} · 제출 방금 올림(반영 대기) · 늦음 마감 뒤 · ✗ 미제출 · – 수업 요일 아님 · 빈칸 예정</p>`;
+}
+
+function render(r) {
+  LAST_REP = r;
+  GRADED = {};
+  for (const sec of [r.sangsan, r.union, r.morning]) for (const c of (sec?.grid || [])) GRADED[c.id] = c.state;
+  if (REFILL) REFILL();
+  const parts = [];
+  parts.push(`<h1>${esc(r.name)} 학생</h1><p class="muted">${esc((r.classes || []).join(' · '))} · ${esc(r.updated)} 갱신</p>`);
+  let no = 0; const head = t => `<div class="sh"><span class="no">${String(++no).padStart(2, '0')}</span><h2>${esc(t)}</h2></div>`;
+
+  // 주간 안내 — 반마다 가장 최근 것을 펼치고, 지난 안내는 접어 둔다
+  if (r.weekly && r.weekly.length) {
+    const seen = new Set();
+    const lines = t => esc(t).split('\n').map(l => l.trim()).filter(Boolean).map(l => `<div>${l}</div>`).join('');
+    const card = w => `<p class="muted" style="margin:2px 0 6px">${esc(w.cls)} · ${esc(w.date)}</p>
+      ${w.lesson ? `<h3 style="font-size:15px;margin:10px 0 2px">이번 주 수업</h3>${lines(w.lesson)}` : ''}
+      ${w.homework ? `<h3 style="font-size:15px;margin:12px 0 2px">과제 · 다음 주 예정</h3>${lines(w.homework)}` : ''}
+      ${w.mine && (w.mine.grade || w.mine.note) ? `<div class="clin"><b>${esc(r.name)} 학생 과제 수행${w.mine.grade ? ` <span class="tag or" style="margin-left:4px">${esc(w.mine.grade)}</span>` : ''}</b>${w.mine.note ? `<p style="margin:6px 0 0">${esc(w.mine.note)}</p>` : ''}</div>` : ''}`;
+    const latest = [], older = [];
+    for (const w of r.weekly) (seen.has(w.cls) ? older : (seen.add(w.cls), latest)).push(w);
+    parts.push(`<section class="sec">${head('주간 안내')}
+      ${latest.map(w => `<div style="margin-bottom:14px"><h3 style="font-size:17px;margin:0">${esc(w.week)}</h3>${card(w)}</div>`).join('')}
+      ${older.length ? `<h3 style="font-size:15px;margin:16px 0 0">지난 안내</h3>${older.map(w => `<details><summary>${esc(w.cls)} ${esc(w.week)} <span class="muted">${esc(w.date)}</span></summary>${card(w)}</details>`).join('')}` : ''}
+    </section>`);
+  }
+
+  if (r.sangsan) {
+    const s = r.sangsan, lt = latest(s.tests);
+    parts.push(`<section class="sec">${head('상산고 문학반 · 과제')}
+      <div class="kv"><div><div class="l">최근 과제</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div><div><div class="l">누적 ${s.tests.length}회 평균 정답률</div><div class="big">${avgPct(s.tests) ?? '-'}<span style="font-size:16px">${avgPct(s.tests) == null ? '' : '%'}</span></div></div></div>
+      ${attGrid(s.grid, s.per, s.weeksN, '과제 제출')}
+      ${chart(s.tests)}
+      ${rounds(s.tests, '회차')}
+      <h3 style="font-size:15px;margin:16px 0 4px">문학 유형별 정답률</h3>${bars(s.types, 'type', new Set(s.clinic.map(c => c.type))) || '<p class="muted">유형 자료가 쌓이면 보입니다.</p>'}
+      <div class="clin"><b>이번 클리닉</b>${s.clinic.length ? s.clinic.map(c => `<p style="margin:6px 0 0"><span class="tag or">${esc(c.type)}</span> ${esc(c.tip)}</p>`).join('') : '<p style="margin:6px 0 0">아직 뚜렷한 약점 유형이 없습니다. 지금 방식을 유지합니다.</p>'}<p class="muted" style="margin:8px 0 0">클리닉 시간에 이 유형의 보완 문제를 개별로 드립니다.</p></div>
+      <h3 style="font-size:15px;margin:16px 0 0">과제별 틀린 문항</h3>${wrongList(s.tests)}</section>`);
+  }
+  if (r.union) {
+    const u = r.union, lt = latest(u.tests);
+    parts.push(`<section class="sec">${head('독서+문학반 · 데일리 모의고사')}
+      <div class="kv"><div><div class="l">최근 회차</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div><div><div class="l">누적 ${u.tests.length}회 평균 정답률</div><div class="big">${avgPct(u.tests) ?? '-'}<span style="font-size:16px">${avgPct(u.tests) == null ? '' : '%'}</span></div></div></div>
+      ${attGrid(u.grid, u.per, u.weeksN, '과제 제출')}
+      ${chart(u.tests)}
+      ${rounds(u.tests, '회차')}
+      <h3 style="font-size:15px;margin:16px 0 4px">난도별 정답률</h3>${bars(u.byDiff.filter(d => d.tried), 'diff')}
+      ${u.byArea.length ? `<h3 style="font-size:15px;margin:16px 0 4px">영역별 정답률</h3>${bars(u.byArea, 'area')}` : ''}
+      <div class="clin"><b>이번 클리닉</b>${u.clinic ? `<p style="margin:6px 0 0"><span class="tag or">${esc(u.clinic.level)}</span>${u.clinic.focus ? `<span class="tag">${esc(u.clinic.focus)}</span>` : ''} ${esc(u.clinic.desc)}</p>` : '<p style="margin:6px 0 0">실전 모의고사가 더 쌓이면 단계를 정합니다.</p>'}<p class="muted" style="margin:8px 0 0">클리닉 시간에 이 단계의 보완 문제를 개별로 드립니다.</p></div>
+      <h3 style="font-size:15px;margin:16px 0 0">회차별 틀린 문항</h3>${wrongList(u.tests, true)}</section>`);
+  }
+  if (r.morning) {
+    const m = r.morning, lt = latest(m.tests);
+    const wk = new Set(m.weak);
+    const ps = (m.periods || []).slice().reverse();   // 최근 기간이 먼저
+    if (ps.length) parts.push(`<section class="sec">${head('모닝크루 · 성적 분석표')}
+      <p class="muted" style="margin:0 0 8px">문학 · 비문학 · 문법을 따로 그렸습니다. 꼭짓점은 유형별 정답률이고, 바깥으로 넓을수록 잘한 것입니다. 점선은 지난 기간입니다.</p>
+      <div class="hexcard">${hexCardSVG(ps[0], r.name)}</div>
+      ${ps.length > 1 ? `<details class="more"><summary>이전 분석표 ${ps.length - 1}개</summary>${ps.slice(1).map(p => `<div class="hexcard">${hexCardSVG(p, r.name)}</div>`).join('')}</details>` : ''}</section>`);
+    parts.push(`<section class="sec">${head('모닝크루 · 매일 시험')}
+      <div class="kv"><div><div class="l">출석</div><div class="big">${m.attendance.took}<span style="font-size:16px">/${m.attendance.held}</span></div></div><div><div class="l">최근 시험</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div></div>
+      ${attGrid(m.grid, m.per, m.weeksN, '출석')}
+      ${chart(m.tests)}
+      ${rounds(m.tests, '회차')}
+      ${m.strong.length || m.weak.length ? `<p>${m.strong.map(t => `<span class="tag">강점 · ${esc(t)}</span>`).join('')}${m.weak.map(t => `<span class="tag or">약점 · ${esc(t)}</span>`).join('')}</p>` : ''}
+      ${m.types.length ? `<h3 style="font-size:15px;margin:12px 0 4px">유형별 정답률 (누적)</h3>${bars(m.types, 'type', wk)}` : ''}
+      <h3 style="font-size:15px;margin:16px 0 0">날짜별 틀린 문항</h3>${wrongList(m.tests)}</section>`);
+  }
+  if (!r.sangsan && !r.union && !r.morning && !(r.weekly || []).length) parts.push('<p class="muted">아직 채점한 시험이 없습니다.</p>');
+  parts.push('<p class="muted" style="margin-top:28px">궁금한 점은 선생님께 문의해 주세요. — 국어 손민경 드림</p>');
+  $('rep').innerHTML = parts.join('');
+  $('rep').hidden = false;
+}
+</script>
+</body>
+</html>

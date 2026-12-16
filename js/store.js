@@ -1,0 +1,143 @@
+// 저장소 — Firebase(실제) 또는 체험 모드(이 브라우저의 localStorage)
+import { FIREBASE, TEACHER_HASH } from './config.js';
+
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+export const isDemo = !FIREBASE.apiKey || new URLSearchParams(location.search).has('demo');
+
+function demoStore() {
+  const K = 'sonmk-report-demo:';
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(K + k)) ?? d; } catch { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch { /* 저장 불가 */ } };
+  return {
+    demo: true,
+    async user() { return { email: '체험 모드' }; },
+    async signIn() { return { email: '체험 모드' }; },
+    async signOut() {},
+    async listTests() { return Object.values(get('tests', {})); },
+    async saveTest(t) { const a = get('tests', {}); a[t.id] = t; put('tests', a); },
+    async deleteTest(id) { const a = get('tests', {}); delete a[id]; put('tests', a); },
+    async getRoster() { return get('roster', []); },
+    async saveRoster(list) { put('roster', list); },
+    async listResults() { return Object.values(get('results', {})); },
+    async saveResults(list) { const a = get('results', {}); for (const r of list) a[`${r.testId}__${r.code}`] = r; put('results', a); },
+    async deleteResults(testId) { const a = get('results', {}); for (const k of Object.keys(a)) if (k.startsWith(testId + '__')) delete a[k]; put('results', a); },
+    async getSettings() { return get('settings', {}); },
+    async saveSettings(v) { put('settings', v); },
+    async listWeekly() { return Object.values(get('weekly', {})); },
+    async saveWeekly(w) { const a = get('weekly', {}); a[w.id] = w; put('weekly', a); },
+    async deleteWeekly(id) { const a = get('weekly', {}); delete a[id]; put('weekly', a); },
+    // 학생 제출용(공개): 토큰→학생 번호·반, 반별 제출 가능한 시험(정답 없음), 제출함
+    async savePublic(students, open) { put('pubStudents', Object.fromEntries(students.map(x => [x.token, { code: x.code, groups: x.groups, ph: x.ph || '' }]))); put('open', open); },
+    async getStudent(token) { return get('pubStudents', {})[token] || null; },
+    async listOpen(group) { return (get('open', {})[group] || { tests: [] }).tests; },
+    async submit(sub) {
+      const r = get('receipts', {}), k = `${sub.token}__${sub.testId}`;
+      if (r[k]) throw new Error('already');
+      const at = new Date().toISOString();
+      const a = get('subs', {}); a[`${sub.testId}__${sub.code}`] = { ...sub, at }; put('subs', a);
+      r[k] = { testId: sub.testId, answers: sub.answers, at }; put('receipts', r);
+      return at;
+    },
+    // 학생이 낸 기록(영수증): 자기 링크로만 보인다. 낸 뒤에만 정답이 열려 바로 분석을 볼 수 있다.
+    async listReceipts(token) { return Object.entries(get('receipts', {})).filter(([k]) => k.startsWith(token + '__')).map(([, v]) => v); },
+    async getKey(token, testId) { if (!get('receipts', {})[`${token}__${testId}`]) return null; return get('keys', {})[`${token}__${testId}`] || null; },
+    async saveKeys(list) { const a = get('keys', {}); for (const x of list) a[`${x.token}__${x.testId}`] = x.data; put('keys', a); },
+    async deleteReceipt(token, testId) { const r = get('receipts', {}); delete r[`${token}__${testId}`]; put('receipts', r); },
+    async listSubmissions() { return Object.entries(get('subs', {})).map(([id, v]) => ({ id, ...v })); },
+    async deleteSubmissions(ids) { const a = get('subs', {}); ids.forEach(i => delete a[i]); put('subs', a); },
+    async saveReports(list) { const a = get('reports', {}); for (const { id, data, old } of list) { if (old && old !== id) delete a[old]; a[id] = data; } put('reports', a); },
+    async getReport(id) { return get('reports', {})[id] || null; },
+    async getConf() { return get('conf', {}); },
+    async saveConf(c) { put('conf', c); },
+  };
+}
+
+async function fireStore() {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
+  ]);
+  const app = initializeApp(FIREBASE);
+  const db = fs.getFirestore(app);
+  const a = auth.getAuth(app);
+  const col = n => fs.collection(db, n);
+  const d = (n, id) => fs.doc(db, n, id);
+  async function chunks(ops) {           // 한 번에 400개씩 나눠 쓰기
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = fs.writeBatch(db);
+      ops.slice(i, i + 400).forEach(f => f(b));
+      await b.commit();
+    }
+  }
+  return {
+    demo: false,
+    user: () => new Promise(res => { const off = auth.onAuthStateChanged(a, u => { off(); res(u); }); }),
+    async signIn() {
+      const p = new auth.GoogleAuthProvider();
+      try { return (await auth.signInWithPopup(a, p)).user; }
+      catch (e) { if (/popup/.test(e.code || '')) { await auth.signInWithRedirect(a, p); return null; } throw e; }
+    },
+    signOut: () => auth.signOut(a),
+    async teacherOk(u) {
+      if (!u || !u.email) return false;
+      if (!TEACHER_HASH) return true;
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase()));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === TEACHER_HASH;
+    },
+    async listTests() { return (await fs.getDocs(col('tests'))).docs.map(x => x.data()); },
+    saveTest: t => fs.setDoc(d('tests', t.id), t),
+    deleteTest: id => fs.deleteDoc(d('tests', id)),
+    async getRoster() { const s = await fs.getDoc(d('roster', 'main')); return s.exists() ? s.data().students : []; },
+    saveRoster: list => fs.setDoc(d('roster', 'main'), { students: list }),
+    async listResults() { return (await fs.getDocs(col('results'))).docs.map(x => x.data()); },
+    saveResults: list => chunks(list.map(r => b => b.set(d('results', `${r.testId}__${r.code}`), r))),
+    async deleteResults(testId) {
+      const q = fs.query(col('results'), fs.where('testId', '==', testId));
+      const ids = (await fs.getDocs(q)).docs.map(x => x.id);
+      await chunks(ids.map(id => b => b.delete(d('results', id))));
+    },
+    async getSettings() { const x = await fs.getDoc(d('settings', 'main')); return x.exists() ? x.data() : {}; },
+    saveSettings: v => fs.setDoc(d('settings', 'main'), v),
+    async listWeekly() { return (await fs.getDocs(col('weekly'))).docs.map(x => x.data()); },
+    saveWeekly: w => fs.setDoc(d('weekly', w.id), w),
+    deleteWeekly: id => fs.deleteDoc(d('weekly', id)),
+    saveReports: list => chunks(list.flatMap(({ id, data, old }) => [
+      ...(old && old !== id ? [b => b.delete(d('reports', old))] : []),
+      b => b.set(d('reports', id), data),
+    ])),
+    async getReport(id) { const s = await fs.getDoc(d('reports', id)); return s.exists() ? s.data() : null; },
+    // 선생님 설정(모닝크루 시작일·분석표 기간): 선생님만
+    async getConf() { const s = await fs.getDoc(d('conf', 'main')); return s.exists() ? s.data() : {}; },
+    saveConf: c => fs.setDoc(d('conf', 'main'), c),
+    async savePublic(students, open) {
+      const old = (await fs.getDocs(col('students'))).docs.map(x => x.id);
+      const keep = new Set(students.map(x => x.token));
+      await chunks([
+        ...students.map(x => b => b.set(d('students', x.token), { code: x.code, groups: x.groups, ph: x.ph || '' })),
+        ...old.filter(id => !keep.has(id)).map(id => b => b.delete(d('students', id))),
+        ...Object.entries(open).map(([g, v]) => b => b.set(d('open', g), v)),
+      ]);
+    },
+    async getStudent(token) { const s = await fs.getDoc(d('students', token)); return s.exists() ? s.data() : null; },
+    async listOpen(group) { const s = await fs.getDoc(d('open', group)); return s.exists() ? s.data().tests : []; },
+    async submit(sub) {      // 제출 + 영수증을 한 번에. 영수증이 이미 있으면 규칙이 막는다(한 번만 제출).
+      const b = fs.writeBatch(db);
+      b.set(d('submissions', `${sub.testId}__${sub.code}`), { ...sub, at: fs.serverTimestamp() });
+      b.set(fs.doc(db, 'students', sub.token, 'receipts', sub.testId), { testId: sub.testId, answers: sub.answers, at: fs.serverTimestamp() });
+      await b.commit();
+      return new Date().toISOString();
+    },
+    async listReceipts(token) {
+      return (await fs.getDocs(fs.collection(db, 'students', token, 'receipts'))).docs.map(x => { const v = x.data(); return { ...v, at: v.at?.toDate ? v.at.toDate().toISOString() : v.at }; });
+    },
+    async getKey(token, testId) { const s = await fs.getDoc(fs.doc(db, 'students', token, 'keys', testId)); return s.exists() ? s.data() : null; },
+    saveKeys: list => chunks(list.map(x => b => b.set(fs.doc(db, 'students', x.token, 'keys', x.testId), x.data))),
+    deleteReceipt: (token, testId) => fs.deleteDoc(fs.doc(db, 'students', token, 'receipts', testId)),
+    async listSubmissions() {
+      return (await fs.getDocs(col('submissions'))).docs.map(x => { const v = x.data(); return { id: x.id, ...v, at: v.at?.toDate ? v.at.toDate().toISOString() : v.at }; });
+    },
+    deleteSubmissions: ids => chunks(ids.map(id => b => b.delete(d('submissions', id)))),
+  };
+}
+
+let _s;
+export function store() { return (_s = _s || (isDemo ? Promise.resolve(demoStore()) : fireStore())); }
