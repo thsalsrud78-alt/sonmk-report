@@ -318,7 +318,7 @@ $('save').onclick = async () => {
   $('save').disabled = false;
 };
 async function openAdmin() {
-  show('admin'); fillWeeks(); drawSched();
+  show('admin'); $('rhR').textContent = '문항 관리'; fillWeeks(); drawSched();
   if (demo) { $('gate').hidden = true; $('ed').hidden = false; loadAdminWeek(); return; }
   const { auth, a } = await fb();
   const u = await new Promise(res => { const off = auth.onAuthStateChanged(a, x => { off(); res(x); }); });
