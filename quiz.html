@@ -286,7 +286,7 @@ function confetti() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 2800);
 }
 function mast(title, sub) {
-  return `${isDemo ? '<div class="testflag">체험 모드 — 이 기기에만 저장됩니다</div>' : ''}<div class="checker"></div><div class="mast">${sparkle('78%', '8px', 30, 12, '#FFE14F')}${sparkle('90%', '52px', 18, -10, '#fff')}${sparkle('66%', '60px', 14, 20, '#6EC3FF')}
+  return `${isDemo ? '<div class="testflag">체험 모드 — 이 기기에만 저장됩니다</div>' : ''}<div class="checker"></div><div class="mast">${sparkle('80%', '40px', 30, 12, '#FFE14F')}${sparkle('91%', '78px', 18, -10, '#fff')}${sparkle('68%', '84px', 14, 20, '#6EC3FF')}
     <div class="run"><span>손민경 국어</span><span>${esc(sub || '4주 완주 챌린지')}</span></div><h1>${title}</h1></div>`;
 }
 const loadingView = msg => { app.innerHTML = `<div class="wrap">${mast('모닝크루<br><em>완주 챌린지</em>')}<div class="sec"><div class="card hero"><span class="big">🐰</span><p>${esc(msg || '잠깐만요')}</p></div></div></div>`; };
