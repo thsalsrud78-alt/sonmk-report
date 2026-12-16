@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문학 선지 함정 찾기 · 손민경 국어</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<style>
+.wrap{max-width:560px}
+[hidden]{display:none!important}
+h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
+.lead{margin:0 0 14px;color:var(--gray);font-size:15px}
+.nick{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+.nick label{margin:0;flex:none}
+.ctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink)}
+.ctabs button{border:0;background:transparent;color:var(--ink);padding:8px 4px;font-size:14px;min-height:48px;line-height:1.3}
+.ctabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.wk{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-top:1px solid var(--rule);padding:12px 2px;min-height:58px;font-weight:400}
+.wk:hover:not(:disabled){background:var(--hl)}
+.wk .n{font-size:21px;font-weight:900;color:var(--or)}
+.wk .t{font-weight:700;font-size:15px}
+.wk .c{display:block;font-size:12.5px;color:var(--gray);font-weight:400}
+.wk .b{font-size:12.5px;color:var(--or-d);font-weight:700;white-space:nowrap;text-align:right}
+.wk:disabled{opacity:1;cursor:default}
+.wk:disabled .n,.wk:disabled .t{color:#A9A8A6}
+.wk .lk{display:inline-flex;align-items:center;gap:4px;color:var(--gray);font-weight:700}
+.weeks{margin-top:12px;border-bottom:1px solid var(--rule)}
+.how{margin-top:14px;font-size:13px;color:var(--gray)}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:14px}
+.top b{font-size:22px;font-weight:900}
+.top .cb{color:var(--or-d);font-weight:900}
+.tbar{height:10px;background:var(--rule);margin:10px 0 16px;overflow:hidden}
+.tbar div{height:100%;background:var(--or);width:100%}
+.qc{background:#fff;border:1.5px solid var(--ink);padding:16px 14px}
+.qtag{font-size:13px;font-weight:700;color:var(--or-d);margin-bottom:8px}
+.qx{margin:0 0 12px;padding:10px 12px;background:var(--hl);font-size:15.5px;line-height:1.75;white-space:pre-line;font-family:'Noto Serif KR',serif}
+.qi{font-size:13px;color:var(--gray);margin-bottom:8px}
+.chunks{display:flex;flex-wrap:wrap;gap:6px}
+.chunks button{border:1.5px solid var(--ink);background:#fff;color:var(--ink);padding:8px 10px;min-height:44px;font-size:17px;text-align:left;line-height:1.4}
+.chunks button:hover:not(:disabled){background:var(--hl)}
+.chunks button.ans{background:var(--or);border-color:var(--or);color:#fff;opacity:1}
+.chunks button.bad{text-decoration:line-through}
+#allok{margin-top:14px;width:100%;min-height:52px;font-size:18px;font-weight:900}
+#allok.ans{background:var(--or);border-color:var(--or);opacity:1}
+.fb{margin-top:14px;padding:14px 16px;border-top:3px solid var(--or);background:var(--hl)}
+.fb.ok{border-color:var(--ink)}
+.fb h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.fb p{margin:0;font-size:15px}
+.fb button{margin-top:12px;width:100%}
+.count{display:grid;place-items:center;min-height:340px;font-size:110px;font-weight:900;color:var(--or)}
+.pop{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);font-size:42px;font-weight:900;color:var(--or);pointer-events:none;opacity:0}
+.pop.on{animation:pop .7s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-90%)}}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.kp div{border-top:1.5px solid var(--ink);padding-top:6px;font-size:13px;color:var(--gray)}
+.kp b{display:block;font-size:30px;color:var(--or);font-weight:900;line-height:1.2}
+.kp div:nth-child(2) b{color:var(--ink)}
+.wi{border-top:1px solid var(--rule);padding:10px 0}
+.wi .a{display:block;font-size:13px;font-weight:700;color:var(--or-d)}
+.wi .s{font-weight:700}
+.wi .s u{text-decoration:none;background:var(--or);color:#fff;padding:0 3px}
+.wi .e{display:block;font-size:14.5px;color:var(--gray);margin-top:3px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.acts .w{grid-column:1/-1}
+/* 관리 */
+.card{border-top:1.5px solid var(--ink);padding:10px 0 14px;margin-top:10px}
+.card .hd{display:flex;justify-content:space-between;align-items:center}
+.card .hd b{color:var(--or);font-size:18px}
+.card textarea{min-height:64px}
+.card textarea[data-f=p]{min-height:116px}
+.card textarea[data-f=x]{min-height:84px}
+.card .two{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:0 10px}
+.note{background:var(--hl);padding:10px 12px;font-size:13.5px;margin:10px 0}
+.sched td,.sched th{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="rh"><span>손민경 국어</span><span id="rhR">문학 선지 함정 찾기</span></header>
+
+<section id="home">
+<h1 class="big1">선지 속<br>틀린 부분 짚기</h1>
+<p class="lead">선지 하나에 15초. 틀린 조각을 누르고, 틀린 데가 없으면 ‘모두 맞음’. 학교 시험 함정처럼 한 조각만 살짝 틀립니다.</p>
+<div class="nick"><label for="nick">이름</label><input id="nick" maxlength="12" placeholder="이름 또는 별명" autocomplete="nickname"></div>
+<div class="ctabs" role="group" aria-label="반 고르기"><button data-c="S">상산고<br>문학반</button><button data-c="T">독서+문학<br>목요일반</button><button data-c="U">독서+문학<br>토요일반</button></div>
+<div class="weeks" id="weeks"></div>
+<p class="how">주차는 그 주 수업이 시작될 때 열립니다. 키보드: 숫자 1~5로 조각, 0으로 모두 맞음, Enter로 다음.</p>
+<p class="msg" id="homeMsg"></p>
+</section>
+
+<section id="play" hidden>
+<div class="top"><span id="pos">1 / 10</span><span class="cb" id="combo"></span><span><b id="score">0</b>점</span></div>
+<div class="tbar"><div id="timer"></div></div>
+<div id="cd" class="count" hidden>3</div>
+<div id="stage">
+<div class="qc"><div class="qtag" id="qtag"></div><div class="qx" id="qx" hidden></div><div class="qi">틀린 부분을 누르세요</div><div class="chunks" id="chunks"></div><button id="allok">모두 맞음</button></div>
+<div class="fb" id="fb" hidden><h3 id="fbh"></h3><p id="fbp"></p><button id="next">다음 문제</button></div>
+</div>
+<div class="pop" id="pop" aria-hidden="true"></div>
+</section>
+
+<section id="res" hidden>
+<h1 class="big1" id="rh"></h1>
+<p class="lead" id="rsub"></p>
+<div class="kp"><div><b id="rs">0</b>점수</div><div><b id="rc">0/10</b>정답</div><div><b id="rb">0</b>내 최고 점수</div></div>
+<div id="wl"></div>
+<div class="acts"><button id="again">같은 주차 다시</button><button class="sub" id="home2">다른 주차</button><button class="sub w" id="copy">결과 복사해서 선생님께 보내기</button></div>
+<p class="msg ok" id="copied" role="status"></p>
+</section>
+
+<section id="admin" hidden>
+<h1 class="big1">문항 관리</h1>
+<div id="gate"><p class="lead">선생님 구글 계정으로 로그인하면 주차별 문항을 넣고 고칠 수 있습니다.</p><button id="login">구글 계정으로 로그인</button><p class="msg err" id="gateMsg"></p></div>
+<div id="ed" hidden>
+<div class="grid2">
+<div><label for="aBank">반</label><select id="aBank"><option value="S">상산고 문학반</option><option value="R">독서+문학반 (목·토 공통)</option></select></div>
+<div><label for="aWeek">주차</label><select id="aWeek"></select></div>
+</div>
+<p class="msg" id="aState"></p>
+<div id="cards"></div>
+<div class="row"><button class="sub" id="addOne">문항 하나 추가</button><button class="sub" id="useDef">기본 문항으로 채우기</button></div>
+<label for="bulk">여러 문항 한꺼번에 붙여 넣기</label>
+<p class="muted" style="margin:0 0 6px">한 줄에 한 문항: <code>작품 | 구절(없으면 비움, 줄바꿈은 //) | 조각1 / 조각2 / 조각3 | 틀린 번호(모두 맞음은 0) | 해설</code></p>
+<textarea id="bulk" placeholder="김소월, 「초혼」 | 산산이 부서진 이름이여! | 반복과 / 영탄적 어조로 / 슬픔을 / 절제한다 | 4 | 슬픔을 절제하지 않고 터뜨린다."></textarea>
+<div class="row"><button class="sub" id="addBulk">붙여 넣은 줄 추가</button></div>
+<div class="row" style="position:sticky;bottom:0;background:var(--paper);padding:8px 0;border-top:1px solid var(--rule)"><button id="save">이 주차 저장</button><a href="lit.html#preview" style="font-size:14px;font-weight:700;color:var(--or-d)">학생 화면으로 보기(잠금 무시)</a></div>
+<p class="msg" id="saveMsg" role="status"></p>
+<div class="note">저장하면 학생 화면에 바로 반영됩니다. 주차는 아래 시각에 자동으로 열립니다.</div>
+<div class="scroll"><table class="sched"><thead><tr><th>주차</th><th>상산고(수)</th><th>목요일반</th><th>토요일반</th></tr></thead><tbody id="sched"></tbody></table></div>
+<div class="row"><button class="sub" id="logout">로그아웃</button></div>
+</div>
+</section>
+</div>
+
+<script type="module">
+import { FIREBASE, TEACHER_HASH } from './js/config.js';
+import { CLASSES, WEEKS, defaultItems, conceptsOf } from './js/lit-data.js';
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get(k, d) { try { const v = localStorage.getItem('sonmk-lit:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('sonmk-lit:' + k, JSON.stringify(v)); } catch {} } };
+const demo = new URLSearchParams(location.search).has('demo') || !FIREBASE.apiKey;
+const LIM = 15000, N = 10, reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const docId = (bank, k) => `${bank}${k + 1}`;
+const fmt = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+// ---------- 저장소: Firestore 'litQuiz' 문서(주차별) / 체험 모드는 이 브라우저
+let _fb = null;
+async function fb() {
+  if (_fb) return _fb;
+  const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{ initializeApp, getApps }, auth, fs] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+  const app = getApps().find(a => a.name === '[DEFAULT]') || initializeApp(FIREBASE);
+  return (_fb = { auth, fs, db: fs.getFirestore(app), a: auth.getAuth(app) });
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+async function getWeek(bank, k) {
+  if (demo) return ls.get('demo:' + docId(bank, k), null);
+  const { fs, db } = await fb();
+  const s = await withTimeout(fs.getDoc(fs.doc(db, 'litQuiz', docId(bank, k))), 9000);
+  return s.exists() ? s.data() : null;
+}
+async function saveWeek(bank, k, items) {
+  if (demo) { ls.set('demo:' + docId(bank, k), { items }); return; }
+  const { fs, db } = await fb();
+  await fs.setDoc(fs.doc(db, 'litQuiz', docId(bank, k)), { items, title: WEEKS[bank][k][0], updatedAt: fs.serverTimestamp() });
+}
+async function teacherOk(u) {
+  if (!u || !u.email) return false;
+  if (!TEACHER_HASH) return true;
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase()));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === TEACHER_HASH;
+}
+
+// ---------- 학생 화면
+let cls = ls.get('cls', 'S'), cur = 0, qs = [], i = 0, score = 0, combo = 0, right = 0, wrong = [], t0 = 0, raf = 0, lock = true;
+const preview = () => location.hash === '#preview';
+const isOpen = (c, k) => preview() || new Date() >= new Date(CLASSES[c].open[k]);
+function show(id) { for (const s of ['home', 'play', 'res', 'admin']) $(s).hidden = s !== id; scrollTo(0, 0); }
+function drawWeeks() {
+  document.querySelectorAll('.ctabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cls));
+  const bank = CLASSES[cls].bank;
+  $('weeks').innerHTML = WEEKS[bank].map((w, k) => {
+    const open = isOpen(cls, k), best = ls.get(`best:${cls}:${k}`, 0);
+    const right = open ? (best ? '최고 ' + best : '') : `<span class="lk"><svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><rect x="1" y="6.5" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 6.5V4.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${esc(fmt(CLASSES[cls].open[k]))}</span>`;
+    return `<button class="wk" data-k="${k}" ${open ? '' : 'disabled aria-label="' + esc((k + 1) + '주 잠김, ' + fmt(CLASSES[cls].open[k]) + '에 열림') + '"'}><span class="n">${k + 1}주</span><span class="t">${esc(w[0])}<span class="c">${esc(conceptsOf(bank, k))}</span></span><span class="b">${right}</span></button>`;
+  }).join('');
+  $('rhR').textContent = preview() ? '선생님 미리 보기 (잠금 없음)' : '문학 선지 함정 찾기';
+}
+function shuffle(a) { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; }
+async function start(k) {
+  if (!isOpen(cls, k)) return;
+  cur = k; $('homeMsg').textContent = '문항을 불러오는 중…'; $('homeMsg').className = 'msg';
+  const bank = CLASSES[cls].bank;
+  let items = null;
+  try { const d = await getWeek(bank, k); if (d && Array.isArray(d.items) && d.items.length) items = d.items; }
+  catch { $('homeMsg').textContent = '인터넷이 느려 기본 문항으로 시작합니다.'; }
+  if (!items) items = defaultItems(bank, k);
+  $('homeMsg').textContent = '';
+  qs = shuffle(items.map(q => ({ ...q }))).slice(0, N);
+  i = 0; score = 0; combo = 0; right = 0; wrong = []; show('play'); $('score').textContent = '0'; $('combo').textContent = '';
+  $('stage').hidden = true; $('cd').hidden = false; let n = 3; $('cd').textContent = n; $('timer').style.width = '100%';
+  const tick = () => { n--; if (n > 0) { $('cd').textContent = n; setTimeout(tick, 600); } else { $('cd').hidden = true; $('stage').hidden = false; ask(); } };
+  setTimeout(tick, 600);
+}
+function ask() {
+  const q = qs[i]; $('pos').textContent = `${i + 1} / ${qs.length}`; $('qtag').textContent = q.w || '';
+  $('qx').hidden = !q.x; $('qx').textContent = q.x || '';
+  $('chunks').innerHTML = q.p.map((c, k) => `<button data-k="${k}">${esc(c)}</button>`).join('');
+  $('allok').className = ''; $('allok').disabled = false; $('fb').hidden = true; lock = false; t0 = performance.now();
+  cancelAnimationFrame(raf);
+  const run = now => { const left = Math.max(0, LIM - (now - t0)); $('timer').style.width = (left / LIM * 100) + '%'; if (left <= 0) { answer(null); return; } raf = requestAnimationFrame(run); };
+  raf = requestAnimationFrame(run);
+}
+function pop(t) { const p = $('pop'); p.textContent = t; if (reduce.matches) return; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }
+function answer(v) {
+  if (lock) return; lock = true; cancelAnimationFrame(raf);
+  const q = qs[i], left = Math.max(0, LIM - (performance.now() - t0)), ok = v === q.a;
+  const bs = [...$('chunks').children]; bs.forEach(b => b.disabled = true); $('allok').disabled = true;
+  if (q.a < 0) $('allok').classList.add('ans'); else if (bs[q.a]) bs[q.a].classList.add('ans');
+  if (v !== null && v !== q.a && v >= 0 && bs[v]) bs[v].classList.add('bad');
+  if (ok) { combo++; right++; const g = 100 + Math.round(left / LIM * 100) + (combo >= 3 ? 50 : 0); score += g; pop('+' + g); $('score').textContent = score; $('combo').textContent = combo >= 2 ? combo + '연속!' : ''; $('fbh').textContent = '정답!'; $('fb').className = 'fb ok'; }
+  else { combo = 0; $('combo').textContent = ''; wrong.push(q); $('fbh').textContent = (v === null ? '시간 초과! ' : '아쉬워요! ') + '정답은 ' + (q.a < 0 ? '모두 맞음' : `‘${q.p[q.a]}’`); $('fb').className = 'fb'; }
+  $('fbp').textContent = q.e || ''; $('fb').hidden = false; $('next').focus({ preventScroll: true });
+}
+function next() { i++; if (i < qs.length) ask(); else finish(); }
+function finish() {
+  const key = `best:${cls}:${cur}`, best = Math.max(ls.get(key, 0), score); ls.set(key, best);
+  show('res');
+  $('rh').textContent = right === qs.length ? '함정 하나도 안 걸렸어요!' : right >= qs.length * 0.8 ? '거의 다 왔어요!' : right >= qs.length * 0.5 ? '반은 넘었어요. 한 번 더!' : '틀린 선지부터 다시 보자';
+  $('rsub').textContent = `${CLASSES[cls].name} · ${cur + 1}주 ${WEEKS[CLASSES[cls].bank][cur][0]}`;
+  $('rs').textContent = score; $('rc').textContent = `${right}/${qs.length}`; $('rb').textContent = best;
+  $('wl').innerHTML = wrong.length ? `<h2 style="margin-top:18px">틀린 선지 ${wrong.length}개</h2>` + wrong.map(q => `<div class="wi"><span class="a">${esc(q.w)}${q.a < 0 ? ' · 정답: 모두 맞음' : ''}</span><span class="s">${q.p.map((c, k) => k === q.a ? `<u>${esc(c)}</u>` : esc(c)).join(' ')}</span><span class="e">${esc(q.e)}</span></div>`).join('') : '';
+  $('copied').textContent = '';
+}
+function copy() {
+  const nm = $('nick').value.trim() || '이름 없음';
+  const txt = `[문학 선지 함정 찾기] ${nm}\n${CLASSES[cls].name} ${cur + 1}주\n정답 ${right}/${qs.length} · ${score}점\n` + (wrong.length ? '틀린 선지:\n' + wrong.map(q => '- ' + q.w + ': ' + q.p.join(' ')).join('\n') : '전부 정답');
+  navigator.clipboard.writeText(txt).then(() => { $('copied').textContent = '복사했어요. 카톡에 붙여 넣어 보내 주세요.'; }).catch(() => { $('copied').textContent = '복사가 막혀 있어요. 화면을 캡처해서 보내 주세요.'; });
+}
+document.querySelector('.ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; cls = b.dataset.c; ls.set('cls', cls); drawWeeks(); };
+$('weeks').onclick = e => { const b = e.target.closest('.wk'); if (b && !b.disabled) start(+b.dataset.k); };
+$('chunks').onclick = e => { const b = e.target.closest('button'); if (b) answer(+b.dataset.k); };
+$('allok').onclick = () => answer(-1); $('next').onclick = next;
+$('again').onclick = () => start(cur); $('home2').onclick = () => { drawWeeks(); show('home'); }; $('copy').onclick = copy;
+$('nick').value = ls.get('nick', ''); $('nick').oninput = () => ls.set('nick', $('nick').value);
+addEventListener('keydown', e => {
+  if ($('play').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!$('fb').hidden) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } return; }
+  if (e.key === '0') answer(-1); else if (/^[1-5]$/.test(e.key) && qs[i] && +e.key <= qs[i].p.length) answer(+e.key - 1);
+});
+
+// ---------- 선생님 문항 관리 (#admin)
+let items = [], loadedFrom = '';
+const aBank = () => $('aBank').value, aWeek = () => +$('aWeek').value;
+function fillWeeks() { $('aWeek').innerHTML = WEEKS[aBank()].map((w, k) => `<option value="${k}">${k + 1}주 · ${esc(w[0])}</option>`).join(''); }
+function drawSched() { $('sched').innerHTML = WEEKS.S.map((_, k) => `<tr><td>${k + 1}주</td><td>${fmt(CLASSES.S.open[k])}</td><td>${fmt(CLASSES.T.open[k])}</td><td>${fmt(CLASSES.U.open[k])}</td></tr>`).join(''); }
+function readCards() {
+  items = [...$('cards').querySelectorAll('.card')].map(c => ({
+    w: c.querySelector('[data-f=w]').value.trim(), x: c.querySelector('[data-f=x]').value.trim(),
+    p: c.querySelector('[data-f=p]').value.split('\n').map(s => s.trim()).filter(Boolean),
+    a: +c.querySelector('[data-f=a]').value, e: c.querySelector('[data-f=e]').value.trim(),
+  }));
+}
+function drawCards() {
+  $('cards').innerHTML = items.map((q, n) => `<div class="card" data-n="${n}">
+<div class="hd"><b>${n + 1}</b><button class="warn" data-del="${n}" style="min-height:36px;padding:4px 10px">삭제</button></div>
+<div class="two"><div><label>작품 (예: 김소월, 「초혼」 / 개념어)</label><input data-f="w" value="${esc(q.w)}"></div>
+<div><label>틀린 조각</label><select data-f="a"><option value="-1">모두 맞음</option>${[0, 1, 2, 3, 4].map(k => `<option value="${k}" ${q.a === k ? 'selected' : ''}>${k + 1}번 조각</option>`).join('')}</select></div></div>
+<label>구절 (없으면 비움)</label><textarea data-f="x" rows="2">${esc(q.x)}</textarea>
+<label>선지 조각 (한 줄에 한 조각, 3~4줄)</label><textarea data-f="p">${esc((q.p || []).join('\n'))}</textarea>
+<label>해설</label><textarea data-f="e" rows="2">${esc(q.e)}</textarea></div>`).join('');
+  items.forEach((q, n) => { const s = $('cards').querySelector(`.card[data-n="${n}"] [data-f=a]`); if (s) s.value = String(q.a ?? -1); });
+}
+async function loadAdminWeek() {
+  $('aState').textContent = '불러오는 중…'; $('saveMsg').textContent = '';
+  try { const d = await getWeek(aBank(), aWeek()); if (d && d.items && d.items.length) { items = d.items.map(q => ({ ...q })); loadedFrom = 'saved'; } else { items = defaultItems(aBank(), aWeek()); loadedFrom = 'default'; } }
+  catch (e) { items = defaultItems(aBank(), aWeek()); loadedFrom = 'default'; $('aState').textContent = '저장된 문항을 읽지 못했어요(' + (e.code || e.message) + '). 기본 문항을 보여 줍니다.'; drawCards(); return; }
+  $('aState').textContent = loadedFrom === 'saved' ? `저장된 문항 ${items.length}개` : `아직 저장한 문항이 없어 기본 문항 ${items.length}개가 학생에게 나갑니다. 고친 뒤 저장하면 그 문항으로 바뀝니다.`;
+  drawCards();
+}
+function parseBulk(t) {
+  const out = [], bad = [];
+  t.split('\n').map(s => s.trim()).filter(Boolean).forEach((line, n) => {
+    const f = line.split('|').map(s => s.trim());
+    if (f.length < 5) { bad.push(n + 1); return; }
+    const p = f[2].split('/').map(s => s.trim()).filter(Boolean), num = parseInt(f[3], 10);
+    if (p.length < 2 || isNaN(num) || num < 0 || num > p.length) { bad.push(n + 1); return; }
+    out.push({ w: f[0], x: f[1].replace(/\s*\/\/\s*/g, '\n'), p, a: num - 1, e: f.slice(4).join(' | ') });
+  });
+  return { out, bad };
+}
+function validate() {
+  const errs = [];
+  items.forEach((q, n) => {
+    if (q.p.length < 2) errs.push(`${n + 1}번: 조각이 2개 이상이어야 합니다`);
+    if (q.a >= q.p.length) errs.push(`${n + 1}번: 틀린 조각 번호가 조각 수보다 큽니다`);
+    if (!q.e) errs.push(`${n + 1}번: 해설이 비어 있습니다`);
+  });
+  return errs;
+}
+$('aBank').onchange = () => { fillWeeks(); loadAdminWeek(); };
+$('aWeek').onchange = loadAdminWeek;
+$('cards').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; readCards(); items.splice(+b.dataset.del, 1); drawCards(); };
+$('addOne').onclick = () => { readCards(); items.push({ w: '', x: '', p: [], a: -1, e: '' }); drawCards(); $('cards').lastElementChild?.querySelector('input')?.focus(); };
+$('useDef').onclick = () => { readCards(); items = items.concat(defaultItems(aBank(), aWeek())); drawCards(); $('saveMsg').textContent = '기본 문항을 아래에 덧붙였어요. 저장해야 반영됩니다.'; $('saveMsg').className = 'msg'; };
+$('addBulk').onclick = () => { readCards(); const { out, bad } = parseBulk($('bulk').value); items = items.concat(out); drawCards(); $('saveMsg').className = bad.length ? 'msg err' : 'msg ok'; $('saveMsg').textContent = `${out.length}문항 추가` + (bad.length ? ` · 형식이 맞지 않는 줄: ${bad.join(', ')}번째` : '') + '. 저장해야 반영됩니다.'; if (!bad.length) $('bulk').value = ''; };
+$('save').onclick = async () => {
+  readCards(); const errs = validate();
+  if (errs.length) { $('saveMsg').className = 'msg err'; $('saveMsg').textContent = errs.join(' · '); return; }
+  $('save').disabled = true; $('saveMsg').className = 'msg'; $('saveMsg').textContent = '저장 중…';
+  try { await saveWeek(aBank(), aWeek(), items); $('saveMsg').className = 'msg ok'; $('saveMsg').textContent = `${aWeek() + 1}주 ${items.length}문항 저장했어요. 학생 화면에 바로 반영됩니다.`; $('aState').textContent = `저장된 문항 ${items.length}개`; }
+  catch (e) { $('saveMsg').className = 'msg err'; $('saveMsg').textContent = '저장하지 못했어요: ' + (e.code || e.message) + (/permission/.test(e.code || '') ? ' (Firestore 규칙에 litQuiz를 추가해야 합니다)' : ''); }
+  $('save').disabled = false;
+};
+async function openAdmin() {
+  show('admin'); fillWeeks(); drawSched();
+  if (demo) { $('gate').hidden = true; $('ed').hidden = false; loadAdminWeek(); return; }
+  const { auth, a } = await fb();
+  const u = await new Promise(res => { const off = auth.onAuthStateChanged(a, x => { off(); res(x); }); });
+  if (u && await teacherOk(u)) { $('gate').hidden = true; $('ed').hidden = false; loadAdminWeek(); }
+  else { $('gate').hidden = false; $('ed').hidden = true; if (u) $('gateMsg').textContent = `${u.email} 계정은 관리 권한이 없습니다.`; }
+}
+$('login').onclick = async () => {
+  const { auth, a } = await fb();
+  try { const r = await auth.signInWithPopup(a, new auth.GoogleAuthProvider()); if (await teacherOk(r.user)) openAdmin(); else $('gateMsg').textContent = `${r.user.email} 계정은 관리 권한이 없습니다.`; }
+  catch (e) { if (/popup/.test(e.code || '')) await auth.signInWithRedirect(a, new auth.GoogleAuthProvider()); else $('gateMsg').textContent = '로그인하지 못했어요: ' + (e.code || e.message); }
+};
+$('logout').onclick = async () => { if (!demo) { const { auth, a } = await fb(); await auth.signOut(a); } location.hash = ''; route(); };
+
+function route() { if (location.hash === '#admin') openAdmin(); else { drawWeeks(); show('home'); } }
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
