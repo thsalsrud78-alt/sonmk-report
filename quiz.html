@@ -225,7 +225,7 @@
   .bright .top .lab{font-family:Jua,sans-serif;font-size:3vh}
   .bright .top .side{margin-left:auto;font-size:1.7vh;color:var(--mute);font-weight:700}
   .grid{flex:1;overflow:hidden;position:relative}
-  .grid .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9vh .7vw}
+  .grid .in{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(14vw,180px),1fr));gap:.9vh .7vw}
   .tile{display:flex;align-items:center;gap:.5vw;border:.3vh solid var(--ink);border-radius:1.4vh;padding:.4vh .6vw;background:#fff;height:6.6vh}
   .tile .tx{flex:1;min-width:0;line-height:1.1}
   .tile .no{font-family:Jua,sans-serif;font-size:2.2vh;min-width:1.8vw;text-align:center}
@@ -348,7 +348,7 @@ function refresh() {
 function renderNick() {
   const me = mine() || {}; let av = me.avatar || AVATARS[0];
   app.innerHTML = `<div class="wrap">${mast('반가워요!<br><em>별명</em>을 정해요')}<div class="sec"><div class="card">
-    <div class="hero"><span class="big">🐣</span><p>순위표와 교실 전광판에는 <b style="color:#D7246F">별명만</b>보여요.<br>누구인지는 선생님만 알아요.</p></div>
+    <div class="hero"><span class="big">🐣</span><p>순위표와 교실 전광판에는 <b style="color:#D7246F">별명만</b> 보여요.<br>누구인지는 선생님만 알아요.</p></div>
     <div class="field"><label for="nk">별명 (2~8글자)</label><input id="nk" maxlength="8" value="${esc(me.nick || '')}" placeholder="예) 아침형인간" autocomplete="off"></div>
     <div class="field"><label>캐릭터</label><div class="avgrid" id="avg">${AVATARS.map(a => `<button type="button" data-a="${a}" class="${a === av ? 'sel' : ''}">${a}</button>`).join('')}</div></div>
     <div class="preview"><span class="av" id="pav">${av}</span><span id="pnk">${esc(me.nick || '별명')}</span></div>
