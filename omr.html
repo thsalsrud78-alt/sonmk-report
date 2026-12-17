@@ -23,10 +23,10 @@
 import { initials } from './js/core.js';
 import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME_BOX, SHEET, phoneBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
 
-const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반' };
-const WEEKS = { 모닝: 4, 상산: 8, 연합: 8 };          // 전체 주차
-const PER = { 모닝: 5, 상산: 5, 연합: 5 };            // 주당 회차 (상산은 정해지면 #n= 으로)
-const tag = (g, w, r) => g === '모닝' ? `${w}주차 ${r}회 (${(w - 1) * 5 + r}일째)` : `${w}주차 ${r}회`;
+const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
+const WEEKS = { 모닝: 4, 상산: 8, 연합: 8, 매운: 8 };          // 전체 주차
+const PER = { 모닝: 5, 상산: 5, 연합: 5, 매운: 6 };            // 주당 회차 (상산은 정해지면 #n= 으로)
+const tag = (g, w, r) => g === '모닝' ? `${w}주차 ${r}회 (${(w - 1) * 5 + r}일째)` : g === '매운' ? (r === 1 ? `${w}주차 실전 모의고사` : `${w}주차 주간지 Day ${r - 1}`) : `${w}주차 ${r}회`;
 
 // 무엇을 찍을지: #g=연합&w=1-8&r=1-5&s=1-2 (주차·회 고정 공용, s = 45문항 넘는 과제의 장)
 //  /  #print (관리 페이지가 넘긴 학생별 OMR)  /  #s=1-2 (빈 공용 1~2장)  /  없음 (빈 공용 1장)
@@ -61,7 +61,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
   t(26, 15.5, '국어는 손민경', 3.2, 'font-weight="700" fill="#17171A"');
   t(26, 24, 'OMR 답안지', 7, 'font-weight="800" fill="#17171A"');
   if (group) t(184, 15.5, `${LABEL[group]}`, 3.2, 'text-anchor="end" font-weight="700" fill="#17171A"');
-  if (group && week && round) t(184, 24, `${week}주차 ${round}회${sheet > 1 ? ` · ${sheet}장` : ''}`, 6.4, 'text-anchor="end" font-weight="800" fill="#E2511C"');
+  if (group && week && round) t(184, 24, `${group === '매운' ? (round === 1 ? `${week}주차 모의고사` : `${week}주차 Day ${round - 1}`) : `${week}주차 ${round}회`}${sheet > 1 ? ` · ${sheet}장` : ''}`, 6.4, 'text-anchor="end" font-weight="800" fill="#E2511C"');
   else if (sheet > 1) t(184, 24, `${sheet}장 · ${off + 1}~${off + Q.count}번`, 5, 'text-anchor="end" font-weight="800" fill="#E2511C"');
   s.push(`<line x1="26" y1="27.6" x2="184" y2="27.6" stroke="#17171A" stroke-width="0.4"/>`);
 
@@ -73,7 +73,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
   else t(NAME_BOX.x1 - 1.5, NAME_BOX.y1 - 1.3, '예) 김민지 → ㄱㅁㅈ', 2.3, 'text-anchor="end" fill="#9a9a9a"');
   t(26, 48.2, '시험', 3.2, 'font-weight="700"');
   s.push(`<rect x="${NAME_BOX.x0}" y="43.5" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="6.5" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
-  if (group && week && round) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 48, `${LABEL[group]} · ${group === '모닝' ? `${(week - 1) * 5 + round}일째` : `${week}주차 ${round}회`}${sheet > 1 ? ` · ${sheet}장` : ''}`, 3.1, 'text-anchor="middle" font-weight="700"');
+  if (group && week && round) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 48, `${LABEL[group]} · ${group === '모닝' ? `${(week - 1) * 5 + round}일째` : tag(group, week, round)}${sheet > 1 ? ` · ${sheet}장` : ''}`, 3.1, 'text-anchor="middle" font-weight="700"');
 
   // 본인 휴대폰 번호: 010 뒤 8자리 (학생별 OMR은 미리 칠해 인쇄)
   const P = PHONE.cols, pc = (P[0] + P[P.length - 1]) / 2;
@@ -120,8 +120,8 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
   t(24, CODE.y + 0.4, '관리용 ·', 2.2, 'fill="#555"');
   t(24, CODE.y + 3.2, '칠하지 않음', 2.2, 'fill="#555"');
   const gi = group ? CODE_GROUPS.indexOf(group) : -1;
-  CODE.group.forEach((x, i) => { t(x, CODE.y - 3.4, ['모닝', '상산', '연합'][i], 2.1, 'text-anchor="middle" fill="#555"'); bub(x, CODE.y + 1, '', i === gi); });
-  t(64, CODE.y + 1.8, '주차', 2.4, 'font-weight="700"');
+  CODE.group.forEach((x, i) => { t(x, CODE.y - 3.4, CODE_GROUPS[i], 2.1, 'text-anchor="middle" fill="#555"'); bub(x, CODE.y + 1, '', i === gi); });
+  t(66.3, CODE.y + 1.8, '주차', 2.4, 'font-weight="700"');
   CODE.week.forEach((x, i) => bub(x, CODE.y + 1, i + 1, week === i + 1));
   t(122, CODE.y + 1.8, '회', 2.4, 'font-weight="700"');
   CODE.round.forEach((x, i) => bub(x, CODE.y + 1, i + 1, round === i + 1));

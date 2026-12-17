@@ -151,6 +151,13 @@
       </div>
       <label for="tDiffs">난도 <span class="muted">— 하중상을 문항 순서대로(예: 하하중상중…). 비우면 학생 정답률로 자동</span></label>
       <input id="tDiffs">
+      <div id="tMockBox" hidden>
+        <div class="grid2">
+          <div><label for="tPoints">배점 — 3점 문항 번호 <span class="muted">(나머지는 2점. 비우면 원점수 없이 맞힌 개수로만)</span></label><input id="tPoints" placeholder="예) 5, 10, 15, 20, 25, 30, 35, 40, 43, 45"></div>
+          <div><label for="tCuts">강남 8학군 학교 기준 예상 등급컷 <span class="muted">(1등급부터 최저 점수)</span></label><input id="tCuts" placeholder="예) 92 85 76 64  → 1~5등급"></div>
+        </div>
+        <p class="muted" style="margin:4px 0 0">등급컷은 시험 본 뒤에 넣어도 됩니다. 저장하면 학생 리포트의 예상 등급과 해석이 바로 바뀝니다.</p>
+      </div>
       <div class="row"><button id="tSave">저장</button><button class="sub" id="tNew">새로 쓰기</button></div>
       <p class="msg" id="tMsg"></p>
       <div class="sec"><div class="sh"><h2>등록된 시험</h2></div>
@@ -161,7 +168,7 @@
     <!-- 명단 -->
     <section data-p="roster" hidden>
       <h1>명단·링크</h1>
-      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 (둘 이상이면 / 로).<br>학생 휴대폰은 꼭 넣습니다. OMR에 칠한 번호로 학생을 찾습니다(010-1234-5678 또는 1234-5678).<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
+      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 · 예비고1 매운맛반(‘매운맛’만 써도 됨) (둘 이상이면 / 로).<br>학생 휴대폰은 꼭 넣습니다. OMR에 칠한 번호로 학생을 찾습니다(010-1234-5678 또는 1234-5678).<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
       <textarea id="rText" rows="10"></textarea>
       <div class="row"><button id="rSave">명단 저장</button><button class="sub" id="rCopyAll">학부모 문자용 링크 전체 복사</button></div>
       <p class="msg" id="rMsg"></p>
@@ -290,6 +297,7 @@
 <script type="module">
 import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
+import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
 import { CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
@@ -524,11 +532,12 @@ function initTests() {
   const nextSlot = g => { const per = perWeekOf(g, S.settings); for (let w = 1; w <= WEEKS[g]; w++) for (let r = 1; r <= per; r++) if (!findTest(S.tests, g, w, r)) return [w, r]; return [WEEKS[g], per]; };
   const fillWR = g => {
     $('tWeek').innerHTML = Array.from({ length: WEEKS[g] }, (_, i) => `<option value="${i + 1}">${i + 1}주차</option>`).join('');
-    $('tRound').innerHTML = Array.from({ length: perWeekOf(g, S.settings) }, (_, i) => `<option value="${i + 1}">${i + 1}회${g === '모닝' ? ` (${'월화수목금'[i] || ''})` : ''}</option>`).join('');
+    $('tRound').innerHTML = Array.from({ length: perWeekOf(g, S.settings) }, (_, i) => `<option value="${i + 1}">${g === '매운' ? (i === 0 ? '1회 · 실전 모의고사(수업)' : `${i + 1}회 · 주간지 Day ${i}`) : `${i + 1}회`}${g === '모닝' ? ` (${'월화수목금'[i] || ''})` : ''}</option>`).join('');
   };
-  const hint = () => { const g = $('tGroup').value; fillWR(g); $('tRoundHint').textContent = `— 주당 ${perWeekOf(g, S.settings)}회 · ${WEEKS[g]}주차`; if (!editing) { const [w, r] = nextSlot(g); $('tWeek').value = w; $('tRound').value = r; } $('tTypesHint').textContent = { 상산: '— 문학 유형별 분석에 필요합니다', 연합: '— 영역(독서·문학) 분석에 씁니다', 모닝: '— 강점·약점 분석에 씁니다' }[$('tGroup').value]; };
-  $('tGroup').onchange = hint; hint();
-  $('tNew').onclick = () => { editing = null; autoSrc = null; ['tTitle', 'tAns', 'tTypes', 'tDiffs', 'tDue'].forEach(i => { $(i).value = ''; }); $('tOpen').checked = true; hint(); $('tDate').value = today(); $('tMsg').textContent = ''; };
+  const hint = () => { const g = $('tGroup').value; fillWR(g); $('tRoundHint').textContent = `— 주당 ${perWeekOf(g, S.settings)}회 · ${WEEKS[g]}주차`; if (!editing) { const [w, r] = nextSlot(g); $('tWeek').value = w; $('tRound').value = r; } $('tTypesHint').textContent = { 상산: '— 문학 유형별 분석에 필요합니다', 연합: '— 영역(독서·문학) 분석에 씁니다', 모닝: '— 강점·약점 분석에 씁니다', 매운: '— 육각형(화작·문법·비문학·문학)과 부족한 영역 분석에 꼭 필요합니다' }[$('tGroup').value]; mockBox(); };
+  const mockBox = () => { $('tMockBox').hidden = !($('tGroup').value === '매운' && $('tRound').value === '1'); };
+  $('tGroup').onchange = hint; $('tRound').onchange = mockBox; hint();
+  $('tNew').onclick = () => { editing = null; autoSrc = null; ['tTitle', 'tAns', 'tTypes', 'tDiffs', 'tDue', 'tPoints', 'tCuts'].forEach(i => { $(i).value = ''; }); $('tOpen').checked = true; hint(); $('tDate').value = today(); $('tMsg').textContent = ''; };
   $('tSave').onclick = saveTest;
   $('tList').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -541,6 +550,9 @@ function initTests() {
       $('tTypes').value = (t.types || []).map((x, i) => `${i + 1} ${x}`).join('\n');
       $('tDiffs').value = (t.diffs || []).map(d => d || '-').join('');
       $('tDue').value = t.due || ''; $('tOpen').checked = t.open !== false;
+      const pts = t.points || [];
+      $('tPoints').value = pts.length ? (pts.every(v => v === 2 || v === 3) ? pts.map((v, i) => (v === 3 ? i + 1 : 0)).filter(Boolean).join(', ') : pts.join(' ')) : '';
+      $('tCuts').value = (t.cuts || []).join(' '); mockBox();
       window.scrollTo(0, 0);
     } else if (b.dataset.a === 'del') {
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '지우기'; }, 3000); return; }
@@ -557,7 +569,7 @@ function renderTests() {
 async function saveTest() {
   const msg = $('tMsg'); msg.className = 'msg err';
   const group = $('tGroup').value, date = $('tDate').value, week = +$('tWeek').value || 0, round = +$('tRound').value || 0;
-  const title = $('tTitle').value.trim() || `${week}주차 ${round}회`;
+  const title = $('tTitle').value.trim() || roundName(group, week, round);
   const raw = $('tAns').value, ox = /[OXox]/.test(raw);
   const answers = parseAnswers(raw);
   if (!week || !round) { msg.textContent = '주차와 회를 고르세요. OMR에 인쇄된 주차·회와 맞춰 자동 채점합니다.'; return; }
@@ -570,13 +582,17 @@ async function saveTest() {
   const unknown = [...new Set(types.filter(t => t && !known.has(t)))];
   const diffs = parseDiffs($('tDiffs').value.replace(/-/g, ' '), answers.length);
   const id = editing || `${group}_${week}_${round}`;
-  await S.db.saveTest({ id, group, week, round, title, date, answers, types, diffs, ox, due: $('tDue').value || '', open: $('tOpen').checked, ...(autoSrc ? { src: autoSrc } : {}) });
+  const mock = group === '매운' && round === 1;
+  const points = mock ? parsePoints($('tPoints').value, answers.length) : [], cuts = mock ? parseCuts($('tCuts').value) : [];
+  if (cuts.some((c, i) => i && c >= cuts[i - 1])) { msg.textContent = '등급컷은 1등급부터 높은 점수 → 낮은 점수 순서로 쓰세요. 예) 92 85 76 64'; return; }
+  const maxPts = points.reduce((a, b) => a + b, 0);
+  await S.db.saveTest({ id, group, week, round, title, date, answers, types, diffs, ox, due: $('tDue').value || '', open: $('tOpen').checked, ...(mock ? { points, cuts } : {}), ...(autoSrc ? { src: autoSrc } : {}) });
   await loadAll(); renderTests(); fillTestSelect(); await publishPublic(S.tests.filter(t => t.id === id));
   if (S.results.some(r => r.testId === id)) await rebuildReports();
   editing = id;
   const empty = types.filter(t => !t).length;
   msg.className = 'msg ok';
-  msg.textContent = `저장했습니다: ${answers.length}문항` + (sheetsFor(answers.length) > 1 ? ` · OMR ${sheetsFor(answers.length)}장(1~${sheetsFor(answers.length)}장 인쇄)` : '') + (empty ? ` · 유형 빈칸 ${empty}개` : '') + (unknown.length ? ` · 목록에 없는 유형: ${unknown.join(', ')}` : '');
+  msg.textContent = `저장했습니다: ${answers.length}문항` + (sheetsFor(answers.length) > 1 ? ` · OMR ${sheetsFor(answers.length)}장(1~${sheetsFor(answers.length)}장 인쇄)` : '') + (empty ? ` · 유형 빈칸 ${empty}개` : '') + (unknown.length ? ` · 목록에 없는 유형: ${unknown.join(', ')}` : '') + (mock ? (maxPts ? ` · 배점 합 ${maxPts}점` : ' · 배점 없음') + (cuts.length ? ` · 예상 등급컷 ${cuts.length}개(${cuts.length + 1}등급까지)` : ' · 등급컷 아직 없음') : '');
 }
 
 // ------------------------------------------------ 시험지 파일 자동 분석 (Claude 안에서 열었을 때만)
@@ -1014,9 +1030,11 @@ function attRows() {
     const grid = attendanceGrid(s, g, S.tests, S.results).map(c => (c.state === 'miss' || c.state === 'todo') && S.subs.some(x => x.testId === c.id && x.code === s.code) ? { ...c, state: 'pend' } : c);
     const ws = weeks.map(w => {
       const x = weekSummary(grid, w, per);
-      const got = x.cells.filter(c => ['done', 'late', 'pend'].includes(c.state)).length;
-      const due = x.cells.filter(c => ['done', 'late', 'pend', 'miss'].includes(c.state)).length;
-      return { w, x, got, due, marks: x.cells.map(c => (c.state === 'none' ? '' : MARKS[c.state][0])).join('') };
+      const hw = g === '매운' ? x.cells.filter(c => +c.round >= 2) : x.cells;   // 매운맛반: 주간지 Day 1~5만 과제로 센다
+      const got = hw.filter(c => ['done', 'late', 'pend'].includes(c.state)).length;
+      const due = hw.filter(c => ['done', 'late', 'pend', 'miss'].includes(c.state)).length;
+      const mock = g === '매운' ? x.cells[0] : null;
+      return { w, x, got, due, mock, marks: (mock ? `모의${mock.state === 'none' ? '·' : MARKS[mock.state][0]} ` : '') + hw.map(c => (c.state === 'none' ? '' : MARKS[c.state][0])).join('') };
     });
     const got = ws.reduce((a, b) => a + b.got, 0), due = ws.reduce((a, b) => a + b.due, 0);
     return { s, ws, sum: `${got}/${due}` };
@@ -1026,8 +1044,8 @@ function attRows() {
 }
 function renderAtt() {
   const { weeks, rows, per } = attRows(), g = $('aGroup').value;
-  $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${per}${g === '모닝' ? '일' : '회'})</span></th>`).join('')}<th>전체</th></tr>`;
-  $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${g === '모닝' && r.s.morningDays ? ` <span class="muted">${esc(r.s.morningDays)}</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${x.got}/${x.due}</b><div class="mk">${x.x.cells.map(c => `<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${c.round}회">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td></tr>`).join('')
+  $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${g === '매운' ? '모의 + 주간지 5일' : `${per}${g === '모닝' ? '일' : '회'}`})</span></th>`).join('')}<th>${g === '매운' ? '주간지 전체' : '전체'}</th></tr>`;
+  $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${g === '모닝' && r.s.morningDays ? ` <span class="muted">${esc(r.s.morningDays)}</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${g === '매운' ? '주간지 ' : ''}${x.got}/${x.due}</b><div class="mk">${x.x.cells.map(c => `${g === '매운' && +c.round === 1 ? '<span class="muted">모의</span>' : ''}<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${esc(roundName(g, x.w, c.round))}">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>${g === '매운' && +c.round === 1 ? '<span class="muted"> | </span>' : ''}`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td></tr>`).join('')
     || `<tr><td colspan="3" class="muted">이 반 학생이나 시험이 아직 없습니다.</td></tr>`;
 }
 
@@ -1037,7 +1055,7 @@ function initPrint() {
   const opts = () => {
     const g = $('pGroup').value, per = perWeekOf(g, S.settings);
     $('pWeek').innerHTML = `<option value="all">전체 주차 (1~${WEEKS[g]}주차)</option>` + Array.from({ length: WEEKS[g] }, (_, i) => `<option value="${i + 1}">${i + 1}주차</option>`).join('');
-    $('pRound').innerHTML = `<option value="all">그 주 전체 (1~${per}회)</option>` + Array.from({ length: per }, (_, i) => `<option value="${i + 1}">${i + 1}회</option>`).join('');
+    $('pRound').innerHTML = `<option value="all">그 주 전체 (1~${per}회${g === '매운' ? ': 모의고사 + 주간지 5일' : ''})</option>` + Array.from({ length: per }, (_, i) => `<option value="${i + 1}">${g === '매운' ? (i ? `${i + 1}회 · 주간지 Day ${i}` : '1회 · 실전 모의고사') : `${i + 1}회`}</option>`).join('');
   };
   const update = () => {
     const g = $('pGroup').value, kind = $('pKind').value, per = perWeekOf(g, S.settings);
@@ -1214,6 +1232,7 @@ function clinicData() {
 }
 function clinicCols(g) {
   if (g === '상산') return [['약점 유형', r => (r.sangsan?.weak || []).join(', ') || '자료 부족'], ['최근 과제 오답(유형)', r => r.sangsan?.last || '']];
+  if (g === '매운') return [['최근 실전 모의고사', r => r.spicy?.mock || ''], ['주간지 제출', r => r.spicy?.hw || ''], ['부족한 영역', r => r.spicy?.weakArea || '자료 부족'], ['약점 유형', r => r.spicy?.weak || ''], ['클리닉 대상(틀린 문항)', r => r.spicy?.clinic || '']];
   if (g === '연합') return [['클리닉 단계', r => r.union?.level || ''], ['중점', r => r.union?.focus || ''], ['난도별 정답률', r => r.union?.diff || ''], ['최근 실모 오답(난도)', r => r.union?.last || '']];
   return [['출석', r => r.morning?.att || ''], ['강점', r => (r.morning?.strong || []).join(', ')], ['약점', r => (r.morning?.weak || []).join(', ')]];
 }
@@ -1233,7 +1252,7 @@ function renderClinic() {
 function clinicText(withName) {
   const g = $('cGroup').value, cols = clinicCols(g);
   const head = ['번호', ...(withName ? ['이름'] : []), ...cols.map(c => c[0])];
-  const title = { 상산: '[상산고 문학반 클리닉 표]', 연합: '[독서+문학반 클리닉 표]', 모닝: '[모닝크루 강점·약점 표]' }[g];
+  const title = { 상산: '[상산고 문학반 클리닉 표]', 연합: '[독서+문학반 클리닉 표]', 모닝: '[모닝크루 강점·약점 표]', 매운: '[예비고1 매운맛 모의고사반 클리닉 표 — 실전 모의고사·주간지 틀린 문항 유사 문항 중심]' }[g];
   return [title, head.join('\t'), ...cache.map(r => [r.code, ...(withName ? [r.name] : []), ...cols.map(c => c[1](r))].join('\t'))].join('\n');
 }
 

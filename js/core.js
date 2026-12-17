@@ -1,24 +1,33 @@
 // 채점·분석 — 관리 페이지와 학생 페이지가 같이 쓴다.
 
-export const CLASSES = ['상산고반', '연합 목반', '연합 토반', '모닝크루'];
-export const GROUP_OF = { '상산고반': '상산', '연합 목반': '연합', '연합 토반': '연합', '모닝크루': '모닝' };
+export const CLASSES = ['상산고반', '연합 목반', '연합 토반', '모닝크루', '예비고1 매운맛반'];
+export const GROUP_OF = { '상산고반': '상산', '연합 목반': '연합', '연합 토반': '연합', '모닝크루': '모닝', '예비고1 매운맛반': '매운' };
 // 반별 주차 수와 주당 회차. 상산고반 주당 회차는 관리 페이지 '시험 등록'에서 정한다(정해지기 전엔 5).
-export const WEEKS = { 모닝: 4, 상산: 8, 연합: 8 };
-export const PER_WEEK = { 모닝: 5, 상산: 5, 연합: 5 };
+// 예비고1 강남 매운맛 모의고사반: 주마다 1회 = 수업 시간 실전 모의고사, 2~6회 = 주간지 데일리 과제 Day 1~5
+export const WEEKS = { 모닝: 4, 상산: 8, 연합: 8, 매운: 8 };
+export const PER_WEEK = { 모닝: 5, 상산: 5, 연합: 5, 매운: 6 };
 export const perWeekOf = (g, settings) => +(settings?.perWeek?.[g]) || PER_WEEK[g];
-export const ROUNDS = { 모닝: 20, 상산: 40, 연합: 40 };   // 참고용 전체 회차 (주차 × 주당 회차)
-export const GROUP_LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반' };
+export const ROUNDS = { 모닝: 20, 상산: 40, 연합: 40, 매운: 48 };   // 참고용 전체 회차 (주차 × 주당 회차)
+export const GROUP_LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛 모의고사반' };
+// 매운맛반 회차 이름: 1회 = 실전 모의고사, 2~6회 = 주간지 Day 1~5
+export const isMock = t => t.group === '매운' && +t.round === 1;
+export const roundLabel = (g, r) => (g === '매운' ? (+r === 1 ? '모의' : `D${r - 1}`) : String(r));
+export const roundName = (g, w, r) => (g === '매운' ? (+r === 1 ? `${w}주차 실전 모의고사` : `${w}주차 주간지 Day ${r - 1}`) : `${w}주차 ${r}회`);
 export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const findTest = (tests, group, week, round) => tests.find(t => t.group === group && +t.week === +week && +t.round === +round);
-export const testName = t => (t.week ? `${t.week}주차 ${t.round}회` : t.title);
+export const testName = t => (t.week ? roundName(t.group, t.week, t.round) : t.title);
 const byWR = (a, b) => (+a.week || 0) - (+b.week || 0) || (+a.round || 0) - (+b.round || 0) || (a.date || '').localeCompare(b.date || '');
 export const GROUPS = [
   { id: '상산', label: '정규 · 상산고반' },
   { id: '연합', label: '정규 · 연합반(목·토)' },
   { id: '모닝', label: '모닝크루' },
+  { id: '매운', label: '예비고1 · 강남 매운맛 모의고사반' },
 ];
 
 export const TYPES = [
+  ['화작', '말하기 방식·전략'], ['화작', '청중 반응·듣기'], ['화작', '토론·협상·대화 참여'],
+  ['화작', '글쓰기 계획·내용 생성'], ['화작', '자료 활용'], ['화작', '고쳐쓰기·조건 표현'],
+  ['화작', '화법·작문'],   // 세부 갈래를 모를 때
   ['문학', '작품 내용 이해'], ['문학', '표현·서술상 특징'], ['문학', '시어·소재의 기능'], ['문학', '인물·화자의 태도·심리'],
   ['문학', '〈보기〉 적용(문학)'], ['문학', '작품 비교'], ['문학', '구절·어휘 의미'],
   ['독서', '세부 정보 확인'], ['독서', '핵심 개념·전개 방식'], ['독서', '추론(이유·전제)'], ['독서', '사례 적용(〈보기〉)'],
@@ -50,6 +59,13 @@ export const TIPS = {
   '중세 국어·국어의 변천': '중세 국어 표기를 현대어로 옮겨 적고, 달라진 점(표기·음운·문법)을 하나씩 짚습니다.',
   '어문 규범(맞춤법·표준 발음)': '해당 조항을 예시와 함께 다시 쓰고, 헷갈린 단어를 원형과 활용형으로 나눠 확인합니다.',
   '문법': '틀린 개념을 예시 단어와 함께 다시 정리하고, 같은 개념 문항을 3개 더 풉니다.',
+  '말하기 방식·전략': '발표·강연의 각 문장 옆에 쓰인 전략(질문 던지기, 자료 제시, 경험 소개)을 적고 선지와 1:1로 맞춥니다.',
+  '청중 반응·듣기': '청중의 말에서 이해한 내용·의문·평가를 나눠 표시하고, 발표 내용 어디에 근거하는지 확인합니다.',
+  '토론·협상·대화 참여': '참여자마다 주장과 근거를 한 줄씩 정리하고, 상대 말에 어떻게 반응했는지(수용·반박·질문) 표시합니다.',
+  '글쓰기 계획·내용 생성': '학생의 초고 계획을 항목별로 나눠, 실제 글의 어느 문단에 반영됐는지 하나씩 대조합니다.',
+  '자료 활용': '자료(통계·인터뷰·기사)가 글의 어떤 주장을 뒷받침하는지 연결하고, 자료에 없는 내용을 지어낸 선지를 지웁니다.',
+  '고쳐쓰기·조건 표현': '〈조건〉을 항목별로 쪼개 체크 표시를 하고, 모든 조건을 만족하는 선지만 남깁니다.',
+  '화법·작문': '틀린 문항의 지문을 다시 읽고, 선지 판단의 근거 문장을 찾아 밑줄 긋는 연습을 합니다.',
 };
 
 // 정답 입력: "35214", "3 5 2 1 4", "3,5,2", "OXOOX" 모두 받는다 (O=1, X=2)
@@ -247,7 +263,128 @@ export function buildReport(student, tests, results, st = {}, weekly = [], setti
       clinic: level ? { level, desc: LEVELS[level], focus } : null,
     };
   }
+  // 예비고1 강남 매운맛 모의고사반: 실전 모의고사(회마다 육각형·해석·예상 등급) + 주간지 데일리 과제 제출 + 부족한 영역 + 클리닉
+  if (groups.has('매운')) rep.spicy = spicyReport(student, tests, results, mine.filter(x => x.t.group === '매운'), st, settings);
   return rep;
+}
+
+// ------------------------------------------------ 예비고1 매운맛 모의고사반
+export const MOCK_AREAS = ['화작', '문법', '독서', '문학'];
+// 배점: 3점 문항 번호만 적으면(예: 5, 10, 15) 나머지는 2점. 문항 수만큼 점수를 늘어놓으면(2 2 3 …) 그대로 쓴다. 비우면 배점 없음.
+export function parsePoints(s, n) {
+  const nums = String(s || '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  if (!nums.length || !n) return [];
+  if (nums.length === n && nums.every(v => v >= 1 && v <= 5)) return nums;
+  const three = new Set(nums.filter(k => k >= 1 && k <= n));
+  return Array.from({ length: n }, (_, i) => (three.has(i + 1) ? 3 : 2));
+}
+// 등급컷: 1등급부터 차례로 "그 등급의 최저 점수" (예: 92 85 76 64 → 5등급제)
+export const parseCuts = s => String(s || '').split(/[^0-9.]+/).filter(Boolean).map(Number).filter(v => v > 0 && v <= 100);
+export function gradeOf(raw, cuts) {
+  if (raw == null || !cuts || !cuts.length) return null;
+  const k = cuts.findIndex(c => raw >= c);
+  return k < 0 ? cuts.length + 1 : k + 1;
+}
+// 원점수: 배점이 있으면 맞힌 문항 점수의 합, 없으면 null
+function rawScore(t, g) {
+  if (!t.points || !t.points.length) return null;
+  const wrong = new Set(g.wrong.map(w => w.n));
+  let raw = 0, max = 0;
+  t.answers.forEach((a, i) => { if (a == null) return; const p = +t.points[i] || 0; max += p; if (!wrong.has(i + 1)) raw += p; });
+  return { raw, max };
+}
+function topLow(A, min) {
+  const has = A.axes.filter(x => x.tried >= min);
+  const top = has.slice().sort((x, y) => y.rate - x.rate || y.tried - x.tried)[0], low = has.slice().sort((x, y) => x.rate - y.rate || y.tried - x.tried)[0];
+  A.top = top && low && top.name !== low.name ? top.name : '';
+  A.low = low && (!top || top.name !== low.name || low.rate < 60) && low.rate < 80 ? low.name : '';
+}
+const axisType = name => { for (const axes of Object.values(HEX_AREAS)) for (const [ax, ts] of axes) if (ax === name) return ts[0]; return ''; };
+// 실전 모의고사 한 회: 육각형(화작·문법·독서·문학) + 예상 등급 + 해석
+function mockOne(x, prev) {
+  const areas = hexAreas([x]), pa = prev ? hexAreas([prev]) : null;
+  for (const area of MOCK_AREAS) {
+    const A = areas[area];
+    topLow(A, 2);
+    A.prev = pa && pa[area].tried ? pa[area].axes.map(v => v.rate) : null;
+    A.prevRate = pa ? pa[area].rate : null;
+  }
+  const sc = rawScore(x.t, x.g), psc = prev ? rawScore(prev.t, prev.g) : null;
+  const cuts = x.t.cuts || [];
+  const grade = sc ? gradeOf(sc.raw, cuts) : null;
+  const pct = x.g.total ? Math.round((x.g.right / x.g.total) * 100) : null;
+  const ppct = prev && prev.g.total ? Math.round((prev.g.right / prev.g.total) * 100) : null;
+  const used = MOCK_AREAS.filter(a => areas[a].tried);
+  const ranked = used.filter(a => areas[a].tried >= 3).sort((a, b) => areas[b].rate - areas[a].rate);
+  const best = ranked[0], worst = ranked.length > 1 ? ranked[ranked.length - 1] : null;
+  const L = [];
+  // 1. 점수·예상 등급
+  const delta = sc && psc ? sc.raw - psc.raw : pct != null && ppct != null ? pct - ppct : null;
+  L.push(`${sc ? `${sc.raw}점(${x.g.right}/${x.g.total}문항)` : `${x.g.right}/${x.g.total}문항(${pct}%)`}${grade ? `, 강남 8학군 학교 기준 예상 ${grade}등급` : ''}${delta != null ? ` — 지난 모의고사보다 ${delta >= 0 ? '+' : ''}${delta}${sc && psc ? '점' : '%p'}` : ''}.`);
+  // 2. 다음 등급까지
+  if (grade && grade > 1 && cuts[grade - 2] != null) {
+    const need = Math.ceil(cuts[grade - 2] - sc.raw);
+    L.push(`${grade - 1}등급 컷(${cuts[grade - 2]}점)까지 ${need}점 남았습니다. 2점 문항 기준 ${Math.ceil(need / 2)}문항을 더 맞히면 됩니다.`);
+  } else if (grade === 1) L.push('1등급 컷을 넘었습니다. 실수 없이 이 점수를 지키는 것이 목표입니다.');
+  // 3. 영역별 한 줄
+  if (used.length) L.push(`영역별 정답률: ${used.map(a => `${AREA_NAME[a]} ${areas[a].rate}%`).join(' · ')}.`);
+  // 4. 강점
+  if (best && (!worst || areas[best].rate > areas[worst].rate)) L.push(`가장 안정적인 영역은 ${AREA_NAME[best]}(${areas[best].rate}%)${areas[best].top ? `이고, 그중 ${areas[best].top}이 강합니다` : '입니다'}.`);
+  // 5. 보완 영역 + 틀린 문항 + 처방
+  if (worst && areas[worst].rate < 85) {
+    const A = areas[worst], lowAx = A.axes.find(v => v.name === A.low);
+    const nums = A.axes.flatMap(v => v.nums).sort((a, b) => a - b);
+    L.push(`보완할 영역은 ${AREA_NAME[worst]}(${A.rate}%)입니다.${lowAx ? ` 특히 ${lowAx.name}에서 ${lowAx.nums.join('·')}번을 틀렸습니다.` : nums.length ? ` 틀린 문항: ${nums.join('·')}번.` : ''}`);
+    const tip = TIPS[axisType(A.low)] || (worst === '문법' ? TIPS['문법'] : worst === '화작' ? TIPS['화법·작문'] : '');
+    if (tip) L.push(`처방: ${tip}`);
+  } else if (used.length && x.g.wrong.length <= 3) L.push('네 영역 모두 고르게 잘 풀었습니다. 틀린 문항만 다시 확인합니다.');
+  return {
+    id: x.t.id, title: testName(x.t), week: +x.t.week || null, date: x.t.date || '', right: x.g.right, total: x.g.total, pct,
+    raw: sc ? sc.raw : null, max: sc ? sc.max : null, grade, grades: cuts.length ? cuts.length + 1 : null, cuts,
+    delta, areas, lines: L,
+    wrong: x.g.wrong.map(w => ({ n: w.n, mine: w.mine, ans: w.ans, type: w.type, area: AREA_NAME[(HEX_OF[w.type] || [GENERIC[w.type] || AREA_OF[w.type] || ''])[0]] || '' })),
+  };
+}
+function spicyReport(student, tests, results, ent, st, settings) {
+  const mocks = ent.filter(x => isMock(x.t)).sort((a, b) => (+a.t.week || 0) - (+b.t.week || 0) || (a.t.date || '').localeCompare(b.t.date || ''));
+  const daily = ent.filter(x => !isMock(x.t));
+  const grid = attendanceGrid(student, '매운', tests, results);
+  const per = perWeekOf('매운', settings), weeksN = WEEKS.매운;
+  // 주간지 제출: 주마다 Day 1~5 중 낸 날
+  const wk = [];
+  for (let w = 1; w <= weeksN; w++) {
+    const cells = grid.filter(c => +c.week === w && +c.round >= 2);
+    if (!cells.length) continue;
+    wk.push({ week: w, done: cells.filter(c => c.state === 'done' || c.state === 'late').length, due: cells.filter(c => ['done', 'late', 'miss'].includes(c.state)).length, set: cells.length });
+  }
+  const dTotal = wk.reduce((a, x) => a + x.due, 0), dDone = wk.reduce((a, x) => a + x.done, 0);
+  // 부족한 영역: 모의고사 + 주간지 전체
+  const all = hexAreas(ent);
+  const areaList = MOCK_AREAS.map(a => ({ area: AREA_NAME[a], key: a, tried: all[a].tried, wrong: all[a].wrong, rate: all[a].rate })).filter(a => a.tried);
+  const ranked = areaList.filter(a => a.tried >= 5).sort((a, b) => a.rate - b.rate);
+  const weakAreas = ranked.filter((a, i) => a.rate < 70 || (i === 0 && ranked.length > 1 && ranked[ranked.length - 1].rate - a.rate >= 10)).slice(0, 2).map(a => a.area);
+  const tl = typeTable(ent);
+  const weakTypes = weakOf(tl, 3);
+  // 누적 육각형(모든 실전 모의고사)
+  const cum = mocks.length ? hexAreas(mocks) : null;
+  if (cum) for (const a of MOCK_AREAS) topLow(cum[a], 3);
+  // 클리닉: 최근 실전 모의고사 + 최근 2주 주간지에서 틀린 문항 → 같은 유형 유사 문항
+  const lastWeek = Math.max(0, ...ent.map(x => +x.t.week || 0));
+  const recent = ent.filter(x => isMock(x.t) ? x === mocks[mocks.length - 1] : +x.t.week >= lastWeek - 1);
+  const items = recent.flatMap(x => x.g.wrong.map(w => ({ test: testName(x.t), mock: isMock(x.t), n: w.n, type: w.type })));
+  const byType = {};
+  for (const it of items) if (it.type) byType[it.type] = (byType[it.type] || 0) + 1;
+  const focus = Object.entries(byType).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type, n]) => ({ type, n, tip: TIPS[type] || '' }));
+  return {
+    grid, per, weeksN,
+    mocks: mocks.map((x, i) => mockOne(x, mocks[i - 1])),
+    mockRows: mocks.map(x => testRow(x, st)),
+    dailyRows: daily.sort((a, b) => (+a.t.week || 0) - (+b.t.week || 0) || (+a.t.round || 0) - (+b.t.round || 0)).map(x => testRow(x, st)),
+    homework: { weeks: wk, done: dDone, due: dTotal },
+    areas: areaList, weakAreas, types: tl, weakTypes,
+    cum: cum ? { areas: cum, n: mocks.length } : null,
+    clinic: { mockWrong: items.filter(x => x.mock).length, dailyWrong: items.filter(x => !x.mock).length, focus, items: items.slice(0, 40) },
+  };
 }
 
 // 관리 페이지 클리닉 표 한 줄
@@ -264,6 +401,15 @@ export function clinicRow(student, rep) {
       level: rep.union.clinic?.level || '자료 부족', focus: rep.union.clinic?.focus || '',
       diff: rep.union.byDiff.map(d => `${d.diff} ${d.tried ? pct(d.wrong, d.tried) + '%' : '-'}`).join(' · '),
       last: lt ? `${lt.title}: ${lt.wrong.map(w => `${w.n}(${w.diff || '?'})`).join(' ') || '없음'}` : '',
+    };
+  }
+  if (rep.spicy) {
+    const sp = rep.spicy, lm = sp.mocks[sp.mocks.length - 1];
+    out.spicy = {
+      mock: lm ? `${lm.title}: ${lm.raw != null ? `${lm.raw}점` : `${lm.right}/${lm.total}`}${lm.grade ? ` (예상 ${lm.grade}등급)` : ''}` : '',
+      hw: `${sp.homework.done}/${sp.homework.due}일`,
+      weakArea: sp.weakAreas.join(', '), weak: sp.weakTypes.join(', '),
+      clinic: `모의 ${sp.clinic.mockWrong} · 주간지 ${sp.clinic.dailyWrong}문항` + (sp.clinic.focus.length ? ` → ${sp.clinic.focus.map(f => `${f.type} ${f.n}`).join(', ')}` : ''),
     };
   }
   if (rep.morning) {
@@ -296,7 +442,7 @@ export function parseRoster(text, old = []) {
     if (!num || num.length > 3) { errs.push(`${i + 1}째 줄: 번호 '${p[0]}'`); return; }
     const code = 'S' + num.padStart(3, '0');
     const classes = (p[2] || '').split(/[\/+·]/).map(x => x.trim()).filter(Boolean)
-      .map(c => CLASSES.find(k => k === c || k.replace(/\s/g, '') === c.replace(/\s/g, '') || (c === '상산' && k === '상산고반') || (c === '목반' && k === '연합 목반') || (c === '토반' && k === '연합 토반') || (c === '모닝' && k === '모닝크루')) || '?' + c);
+      .map(c => CLASSES.find(k => k === c || k.replace(/\s/g, '') === c.replace(/\s/g, '') || (c === '상산' && k === '상산고반') || (c === '목반' && k === '연합 목반') || (c === '토반' && k === '연합 토반') || (c === '모닝' && k === '모닝크루') || (/^(예비고1|매운맛?|매운맛반|매운맛 ?모의고사반|강남 ?매운맛)/.test(c.replace(/\s/g, '')) && k === '예비고1 매운맛반')) || '?' + c);
     if (classes.some(c => c.startsWith('?'))) errs.push(`${i + 1}째 줄: 반 이름 '${classes.find(c => c.startsWith('?')).slice(1)}'`);
     const pin = (p[3] || '').replace(/\D/g, '');
     if (pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
@@ -376,7 +522,10 @@ export function smsText(student, w, link) {
 export function autoHomework(student, cls, week, tests, results, settings) {
   const g = GROUP_OF[cls];
   const grid = attendanceGrid(student, g, tests, results);
-  const ws = weekSummary(grid, week, perWeekOf(g, settings));
+  const ws0 = weekSummary(grid, week, perWeekOf(g, settings));
+  // 매운맛반: 과제 = 주간지 Day 1~5만 센다(실전 모의고사는 수업 시간에 본다)
+  const spicy = g === '매운', mockCell = spicy ? ws0.cells.find(c => +c.round === 1) : null;
+  const ws = spicy ? { ...ws0, cells: ws0.cells.filter(c => +c.round >= 2), done: ws0.done.filter(r => r >= 2), late: ws0.cells.filter(c => +c.round >= 2 && c.state === 'late').length } : ws0;
   const counted = ws.cells.filter(c => ['done', 'late', 'miss', 'todo'].includes(c.state));   // 그 주에 등록된 회차(요일 아닌 날 제외)
   if (!counted.length) return null;
   const mine = results.filter(r => r.code === student.code && ws.cells.some(c => c.id === r.testId));
@@ -388,7 +537,10 @@ export function autoHomework(student, cls, week, tests, results, settings) {
   }
   const ratio = ws.done.length / counted.length, blankRate = items ? blanks / items : 0;
   const level = ratio < 0.5 ? '하' : ratio < 1 || ws.late || blankRate > 0.1 ? '중' : '상';
-  const parts = [`${week}주차 과제 ${ws.done.length}/${counted.length}회 제출${ws.done.length ? ` (${ws.done.join('·')}회)` : ''}`];
+  const parts = [spicy
+    ? `${week}주차 주간지 ${ws.done.length}/${counted.length}일 제출${ws.done.length ? ` (${ws.done.map(r => roundLabel(g, r)).join('·')})` : ''}`
+    : `${week}주차 과제 ${ws.done.length}/${counted.length}회 제출${ws.done.length ? ` (${ws.done.join('·')}회)` : ''}`];
+  if (mockCell && mockCell.state !== 'none') parts.unshift(`실전 모의고사 ${mockCell.state === 'done' || mockCell.state === 'late' ? '응시' : mockCell.state === 'miss' ? '결시' : '예정'}`);
   if (ws.late) parts.push(`늦은 제출 ${ws.late}회`);
   if (blankRate > 0.1) parts.push(`빈칸 ${blanks}문항`);
   if (total) parts.push(`정답률 ${Math.round((right / total) * 100)}%`);
@@ -398,6 +550,14 @@ export function autoHomework(student, cls, week, tests, results, settings) {
 // ------------------------------------------------ 모닝크루 성적 분석표 (육각형)
 // 육각형은 영역별로 하나씩: 문학 · 비문학(독서) · 문법. 꼭짓점 = 그 영역의 문항 유형 묶음.
 export const HEX_AREAS = {
+  화작: [
+    ['말하기 전략', ['말하기 방식·전략']],
+    ['청중·듣기', ['청중 반응·듣기']],
+    ['토론·협상', ['토론·협상·대화 참여']],
+    ['글쓰기 계획', ['글쓰기 계획·내용 생성']],
+    ['자료 활용', ['자료 활용']],
+    ['고쳐쓰기', ['고쳐쓰기·조건 표현']],
+  ],
   문학: [
     ['작품 이해', ['작품 내용 이해']],
     ['표현·서술', ['표현·서술상 특징']],
@@ -423,7 +583,8 @@ export const HEX_AREAS = {
     ['어문 규범', ['어문 규범(맞춤법·표준 발음)']],
   ],
 };
-export const AREA_NAME = { 문학: '문학', 독서: '비문학', 문법: '문법' };
+export const AREA_NAME = { 화작: '화법·작문', 문학: '문학', 독서: '비문학', 문법: '문법' };
+const GENERIC = { 문법: '문법', '화법·작문': '화작' };   // 갈래를 모르는 유형: 영역 정답률에만 넣는다
 const HEX_OF = {};   // 유형 → [영역, 꼭짓점]
 for (const [area, axes] of Object.entries(HEX_AREAS)) for (const [ax, ts] of axes) for (const t of ts) HEX_OF[t] = [area, ax];
 const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -457,25 +618,31 @@ export function morningPeriodOptions(tests, conf = {}, today = dstr(new Date()))
   out.push({ id: 'all', label: `전체 (1~${weeks}주차)`, kind: '전체', ...range(1, weeks) });
   return out;
 }
-function periodStats(student, tests, ent, p) {
-  const inP = t => (p.w0 ? +t.week >= p.w0 && +t.week <= p.w1 : !!t.date && t.date >= p.from && t.date <= p.to);
-  const e = ent.filter(x => inP(x.t));
-  const held = tests.filter(t => t.group === '모닝' && inP(t) && (attendsOn(student, t.date) || e.some(x => x.t.id === t.id))).length;
+// 영역별(화작·문학·독서·문법) 육각형 자료: 꼭짓점마다 푼 문항·틀린 문항·정답률
+const rateOf = o => (o.tried ? Math.round((1 - o.wrong / o.tried) * 100) : null);
+function hexAreas(e) {
   const areas = {};
-  for (const [area, axes] of Object.entries(HEX_AREAS)) areas[area] = { tried: 0, wrong: 0, axes: axes.map(([name]) => ({ name, tried: 0, wrong: 0 })) };
+  for (const [area, axes] of Object.entries(HEX_AREAS)) areas[area] = { tried: 0, wrong: 0, axes: axes.map(([name]) => ({ name, tried: 0, wrong: 0, nums: [] })) };
   for (const { t, g } of e) {
     const wrong = new Set(g.wrong.map(w => w.n));
     t.answers.forEach((a, i) => {
       if (a == null) return;
       const ty = (t.types || [])[i], bad = wrong.has(i + 1) ? 1 : 0;
-      if (ty === '문법') { areas.문법.tried++; areas.문법.wrong += bad; return; }   // 갈래 모르는 문법: 영역 정답률에만
+      if (GENERIC[ty]) { const A = areas[GENERIC[ty]]; A.tried++; A.wrong += bad; return; }
       const h = HEX_OF[ty]; if (!h) return;
       const A = areas[h[0]], X = A.axes.find(x => x.name === h[1]);
       A.tried++; A.wrong += bad; X.tried++; X.wrong += bad;
+      if (bad) X.nums.push(i + 1);
     });
   }
-  const rate = o => (o.tried ? Math.round((1 - o.wrong / o.tried) * 100) : null);
-  for (const A of Object.values(areas)) { A.rate = rate(A); for (const x of A.axes) x.rate = rate(x); }
+  for (const A of Object.values(areas)) { A.rate = rateOf(A); for (const x of A.axes) x.rate = rateOf(x); }
+  return areas;
+}
+function periodStats(student, tests, ent, p) {
+  const inP = t => (p.w0 ? +t.week >= p.w0 && +t.week <= p.w1 : !!t.date && t.date >= p.from && t.date <= p.to);
+  const e = ent.filter(x => inP(x.t));
+  const held = tests.filter(t => t.group === '모닝' && inP(t) && (attendsOn(student, t.date) || e.some(x => x.t.id === t.id))).length;
+  const areas = hexAreas(e);
   const pcts = e.map(x => (x.g.total ? Math.round((x.g.right / x.g.total) * 100) : null)).filter(v => v != null);
   const best = e.reduce((b, x) => (!b || x.g.right / (x.g.total || 1) > b.g.right / (b.g.total || 1) ? x : b), null);
   return { took: e.length, held, avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null, best: best ? `${best.g.right}/${best.g.total}` : '', areas };
@@ -499,28 +666,28 @@ function morningPeriod(student, tests, ent, p) {
 }
 const xesc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 분석표 카드 한 장(SVG): 위 요약 → 문학 · 비문학 · 문법 육각형. 리포트 화면·관리 화면·이미지 저장이 같이 쓴다.
-export function hexCardSVG(p, name = '') {
+export function hexCardSVG(p, name = '', opt = {}) {
   const W = 360, F = 'Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
   const md = s => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '';
   const areas = p.areas || {};
   const o = [];
   let y = 0;
   o.push(`<rect width="${W}" height="62" fill="#17171A"/>`);
-  o.push(`<text x="18" y="25" font-size="12" fill="#DFDEDD">손민경 국어 · 모닝크루</text><text x="18" y="48" font-size="19" font-weight="800" fill="#fff">성적 분석표</text>`);
+  o.push(`<text x="18" y="25" font-size="12" fill="#DFDEDD">${xesc(opt.head || '손민경 국어 · 모닝크루')}</text><text x="18" y="48" font-size="19" font-weight="800" fill="#fff">${xesc(opt.title || '성적 분석표')}</text>`);
   o.push(`<text x="${W - 18}" y="25" font-size="12" fill="#E2511C" font-weight="700" text-anchor="end">${xesc(p.label)}</text><text x="${W - 18}" y="48" font-size="15" fill="#fff" font-weight="700" text-anchor="end">${xesc(name)}</text>`);
-  o.push(`<text x="18" y="82" font-size="11.5" fill="#6B6B70">${p.from ? `${md(p.from)} ~ ${md(p.to)}` : ''}</text>`);
-  const kv = [['출석', `${p.took}/${p.held}`], ['평균 정답률', p.avg == null ? '-' : `${p.avg}%`], ['최고 점수', p.best || '-'], ['지난 기간 대비', p.prev && p.prev.avg != null && p.avg != null ? `${p.avg - p.prev.avg >= 0 ? '+' : ''}${p.avg - p.prev.avg}%p` : '-']];
-  kv.forEach(([l, v], i) => { const x = 18 + i * 83; o.push(`<line x1="${x}" y1="94" x2="${x + 74}" y2="94" stroke="#17171A" stroke-width="1.5"/><text x="${x}" y="110" font-size="10.5" fill="#6B6B70">${l}</text><text x="${x}" y="132" font-size="19" font-weight="800" fill="${i === 1 ? '#E2511C' : '#17171A'}">${xesc(v)}</text>`); });
+  o.push(`<text x="18" y="82" font-size="11.5" fill="#6B6B70">${xesc(opt.sub ?? (p.from ? `${md(p.from)} ~ ${md(p.to)}` : ''))}</text>`);
+  const kv = opt.kv || [['출석', `${p.took}/${p.held}`], ['평균 정답률', p.avg == null ? '-' : `${p.avg}%`], ['최고 점수', p.best || '-'], ['지난 기간 대비', p.prev && p.prev.avg != null && p.avg != null ? `${p.avg - p.prev.avg >= 0 ? '+' : ''}${p.avg - p.prev.avg}%p` : '-']];
+  kv.forEach(([l, v], i) => { const x = 18 + i * 83; o.push(`<line x1="${x}" y1="94" x2="${x + 74}" y2="94" stroke="#17171A" stroke-width="1.5"/><text x="${x}" y="110" font-size="10.5" fill="#6B6B70">${xesc(l)}</text><text x="${x}" y="132" font-size="19" font-weight="800" fill="${i === (opt.hot ?? 1) ? '#E2511C' : '#17171A'}">${xesc(v)}</text>`); });
   y = 150;
   const R = 74, cx = W / 2;
-  const COL = { 문학: '#E2511C', 독서: '#17171A', 문법: '#B83F0E' };
-  for (const area of ['문학', '독서', '문법']) {
+  const COL = { 화작: '#17171A', 문학: '#E2511C', 독서: '#17171A', 문법: '#B83F0E' };
+  for (const area of (opt.areas || ['문학', '독서', '문법'])) {
     const A = areas[area];
     if (!A) continue;
     o.push(`<line x1="18" y1="${y}" x2="${W - 18}" y2="${y}" stroke="#17171A" stroke-width="1.5"/>`);
     o.push(`<text x="18" y="${y + 22}" font-size="16" font-weight="800" fill="#17171A">${AREA_NAME[area]}</text>`);
     const dlt = A.prevRate != null && A.rate != null ? ` (${A.rate - A.prevRate >= 0 ? '+' : ''}${A.rate - A.prevRate}%p)` : '';
-    o.push(`<text x="${W - 18}" y="${y + 22}" font-size="13" font-weight="700" fill="${A.rate == null ? '#9A9895' : '#E2511C'}" text-anchor="end">${A.rate == null ? '이 기간 문항 없음' : `정답률 ${A.rate}%${dlt} · ${A.tried}문항`}</text>`);
+    o.push(`<text x="${W - 18}" y="${y + 22}" font-size="13" font-weight="700" fill="${A.rate == null ? '#9A9895' : '#E2511C'}" text-anchor="end">${A.rate == null ? (opt.none || '이 기간 문항 없음') : `정답률 ${A.rate}%${dlt} · ${A.tried}문항`}</text>`);
     if (!A.tried) { y += 44; continue; }
     const cy = y + 40 + 24 + R;
     const pt = (i, r) => { const a = -Math.PI / 2 + (i * Math.PI) / 3; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
@@ -530,7 +697,7 @@ export function hexCardSVG(p, name = '') {
     if (A.prev && A.prev.every(v => v != null)) o.push(`<polygon points="${poly(A.prev)}" fill="none" stroke="#6B6B70" stroke-width="1.3" stroke-dasharray="4 3"/>`);
     const col = COL[area];
     const vals = A.axes.map(x => x.rate);
-    o.push(`<polygon points="${poly(vals)}" fill="${col}" fill-opacity="${area === '독서' ? 0.14 : 0.2}" stroke="${col}" stroke-width="2.1" stroke-linejoin="round"/>`);
+    o.push(`<polygon points="${poly(vals)}" fill="${col}" fill-opacity="${col === '#17171A' ? 0.14 : 0.2}" stroke="${col}" stroke-width="2.1" stroke-linejoin="round"/>`);
     vals.forEach((v, i) => { if (v == null) return; const [x2, y2] = pt(i, (R * v) / 100); o.push(`<circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="3.2" fill="${col}"/>`); });
     A.axes.forEach((x, i) => {
       const [lx, ly] = pt(i, R + 18), anc = Math.abs(lx - cx) < 5 ? 'middle' : lx > cx ? 'start' : 'end';
@@ -540,13 +707,13 @@ export function hexCardSVG(p, name = '') {
     });
     y = cy + R + 68;
     const line = [A.top ? `잘한 점 · ${A.top}` : '', A.low ? `보완할 점 · ${A.low}` : ''].filter(Boolean);
-    o.push(`<text x="18" y="${y}" font-size="12.5" font-weight="700" fill="#17171A">${xesc(line[0] || '문항이 더 쌓이면 강점과 보완점을 알려 드립니다')}</text>`);
+    o.push(`<text x="18" y="${y}" font-size="12.5" font-weight="700" fill="#17171A">${xesc(line[0] || (A.rate === 100 ? '이 영역은 모두 맞혔습니다' : '문항이 더 쌓이면 강점과 보완점을 알려 드립니다'))}</text>`);
     if (line[1]) o.push(`<text x="${W - 18}" y="${y}" font-size="12.5" font-weight="700" fill="#B83F0E" text-anchor="end">${xesc(line[1])}</text>`);
     y += 18;
   }
-  o.push(`<text x="18" y="${y + 16}" font-size="10.5" fill="#6B6B70">꼭짓점 = 유형별 정답률 · 점선 = 지난 기간</text><text x="${W - 18}" y="${y + 16}" font-size="10" fill="#9A9895" text-anchor="end">국어 손민경</text>`);
+  o.push(`<text x="18" y="${y + 16}" font-size="10.5" fill="#6B6B70">${xesc(opt.foot || '꼭짓점 = 유형별 정답률 · 점선 = 지난 기간')}</text><text x="${W - 18}" y="${y + 16}" font-size="10" fill="#9A9895" text-anchor="end">국어 손민경</text>`);
   const H = Math.round(y + 30);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family='${F}' role="img" aria-label="모닝크루 성적 분석표 ${xesc(p.label)}"><rect width="${W}" height="${H}" fill="#FCFBF9"/>${o.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family='${F}' role="img" aria-label="${xesc(opt.title || '모닝크루 성적 분석표')} ${xesc(p.label)}"><rect width="${W}" height="${H}" fill="#FCFBF9"/>${o.join('')}</svg>`;
 }
 
 // 이름 초성: 김민지 → ㄱㅁㅈ (OMR 이름 칸에는 초성만 쓴다)
