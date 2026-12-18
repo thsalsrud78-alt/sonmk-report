@@ -717,7 +717,7 @@ export function hexCardSVG(p, name = '', opt = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family='${F}' role="img" aria-label="${xesc(opt.title || '모닝크루 성적 분석표')} ${xesc(p.label)}"><rect width="${W}" height="${H}" fill="#FCFBF9"/>${o.join('')}</svg>`;
 }
 
-// 이름 초성: 김민지 → ㄱㅁㅈ (OMR 이름 칸에는 초성만 쓴다)
+// 이름 초성: 김민지 → ㄱㅁㅈ (지금은 OMR 이름 칸에 전체 이름을 쓴다. 다른 곳에서 쓸 수 있게 남겨 둠)
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 export const initials = name => [...String(name || '').replace(/\s/g, '')].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch; }).join('');
 

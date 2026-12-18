@@ -20,7 +20,6 @@
 <div class="bar"><span id="what"></span><button id="printBtn">인쇄</button><span class="note" id="printNote"></span><span>용지 A4 · 배율 100%(실제 크기) · 여백 없음</span></div>
 <div id="pages"></div>
 <script type="module">
-import { initials } from './js/core.js';
 import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME_BOX, SHEET, phoneBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
 
 const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
@@ -67,10 +66,9 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
 
   // 이름(크게) · 시험
   t(26, 35.6, '이름', 3.4, 'font-weight="800"');
-  t(26, 39.8, '초성만', 2.6, 'font-weight="700" fill="#B83F0E"');
   s.push(`<rect x="${NAME_BOX.x0}" y="${NAME_BOX.y0}" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="${NAME_BOX.y1 - NAME_BOX.y0}" fill="none" stroke="#17171A" stroke-width="0.45"/>`);
-  if (name) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 38.2, initials(name), 5, 'text-anchor="middle" font-weight="700" letter-spacing="1.5"');
-  else t(NAME_BOX.x1 - 1.5, NAME_BOX.y1 - 1.3, '예) 김민지 → ㄱㅁㅈ', 2.3, 'text-anchor="end" fill="#9a9a9a"');
+  if (name) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 38.2, name, String(name).length > 4 ? 4.2 : 5, 'text-anchor="middle" font-weight="700" letter-spacing="0.6"');
+  else t(NAME_BOX.x1 - 1.5, NAME_BOX.y1 - 1.3, '이름을 또박또박', 2.3, 'text-anchor="end" fill="#9a9a9a"');
   t(26, 48.2, '시험', 3.2, 'font-weight="700"');
   s.push(`<rect x="${NAME_BOX.x0}" y="43.5" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="6.5" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
   if (group && week && round) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 48, `${LABEL[group]} · ${group === '모닝' ? `${(week - 1) * 5 + round}일째` : tag(group, week, round)}${sheet > 1 ? ` · ${sheet}장` : ''}`, 3.1, 'text-anchor="middle" font-weight="700"');
@@ -100,7 +98,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
   const notes = [
     '컴퓨터용 사인펜으로만 칠합니다. 연필·볼펜은 읽히지 않습니다.',
     '칸을 꽉 채웁니다. 고칠 때는 수정테이프로 완전히 덮습니다.',
-    digits ? '이름 초성과 휴대폰 번호가 미리 인쇄돼 있습니다. 내 것인지 확인합니다.' : '이름은 초성만 쓰고(ㄱㅁㅈ), 휴대폰 010 뒤 8자리를 칠합니다.',
+    digits ? '이름과 휴대폰 번호가 미리 인쇄돼 있습니다. 내 것인지 확인합니다.' : '이름을 또박또박 쓰고, 휴대폰 010 뒤 8자리를 칠합니다.',
     '문항 수만큼 칠합니다(15문항이면 1~15번). O/X는 ①=O, ②=X.',
     '모서리 검은 네모, 장 칸, 시험 코드 띠를 가리지 않습니다.',
     '사진은 네 모서리가 다 나오게 위에서 찍거나, 스캔합니다.',

@@ -306,7 +306,7 @@ async function initUpload() {
     const inMiss = i => miss.includes(Math.floor(i / Q.count) + 1);
     const lastThumb = read.thumbs[r.sheet];
     const ph = read.phoneOk;
-    const idMsg = (r.nameImg ? `<div class="nm"><span>OMR 이름 칸(초성)</span><img src="${nameURL(r.nameImg)}" alt="OMR 이름 칸"></div>` : '')
+    const idMsg = (r.nameImg ? `<div class="nm"><span>OMR 이름 칸</span><img src="${nameURL(r.nameImg)}" alt="OMR 이름 칸"></div>` : '')
       + (ph === 'ok' ? `<b>휴대폰 번호 확인 ✓</b> <span class="muted">내 번호와 같습니다.</span>`
         : ph === 'diff' ? `<span class="or"><b>OMR에 칠한 휴대폰 번호가 내 번호와 다릅니다.</b> 내 답안지가 맞는지, 번호를 바르게 칠했는지 확인하세요. 그대로 내면 선생님이 확인합니다.</span>`
         : `<span class="or"><b>휴대폰 번호를 읽지 못했습니다.</b> 010 뒤 8자리를 진하게 칠하고 다시 찍어 주세요. 그대로 내면 선생님이 확인합니다.</span>`);
