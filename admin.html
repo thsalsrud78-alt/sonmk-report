@@ -122,7 +122,6 @@
     <!-- 시험 등록 -->
     <section data-p="tests" hidden>
       <h1>시험 등록</h1>
-      <div class="row" style="background:var(--hl);padding:8px 10px"><span>상산고반 주당 회차</span><input id="perSS" type="number" min="1" max="9" style="width:5em" inputmode="numeric"><button class="sub" id="perSave">저장</button><span class="muted">독서+문학반 5회, 모닝크루 5일(월~금) 고정</span></div>
       <div class="grid2">
         <div><label for="tGroup">반</label><select id="tGroup"></select></div>
         <div><label for="tDate">날짜</label><input id="tDate" type="date"></div>
@@ -522,12 +521,6 @@ function initTests() {
   $('tGroup').innerHTML = GROUPS.map(g => `<option value="${g.id}">${esc(g.label)}</option>`).join('');
   $('tDate').value = today();
   $('typeList').textContent = '유형 목록 — ' + TYPES.map(t => t[1]).join(' / ');
-  $('perSS').value = perWeekOf('상산', S.settings);
-  $('perSave').onclick = async () => {
-    const n = Math.max(1, Math.min(9, +$('perSS').value || 5));
-    S.settings = { ...S.settings, perWeek: { ...(S.settings.perWeek || {}), 상산: n } };
-    await S.db.saveSettings(S.settings); await rebuildReports(); hint(); toast(`상산고반 주당 ${n}회로 정했습니다`);
-  };
   // 다음에 등록할 주차·회: 1주차 1회부터 비어 있는 첫 칸
   const nextSlot = g => { const per = perWeekOf(g, S.settings); for (let w = 1; w <= WEEKS[g]; w++) for (let r = 1; r <= per; r++) if (!findTest(S.tests, g, w, r)) return [w, r]; return [WEEKS[g], per]; };
   const fillWR = g => {
