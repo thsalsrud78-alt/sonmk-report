@@ -9,12 +9,16 @@ export const SYM_RE = /[\u3260-\u327B\u24D0-\u24E9]/g;
 
 // ---------------------------------------------------------------- 문항 지문(해시): 내용이 바뀌면 검수 완료가 풀린다
 export function hashItem(it, passages = {}) {
-  const s = JSON.stringify([it.pid ? passages[it.pid] || '' : '', it.stem, it.box || '', it.choices, it.answer, it.explain]);
+  const s = JSON.stringify([it.pid ? passages[it.pid] || '' : '', it.stem, it.box || '', it.choices, it.answer, it.explain, lv(it)]);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(36);
 }
 export const itemKey = it => `${it.no}-${it.seq}`;
+// 클리닉 수준: 기존 등급 4등급 이하(4·5·6…)면 기본, 1~3등급이거나 등급을 안 넣었으면 심화
+export const LEVELS = ['기본', '심화'];
+export const levelOf = s => (s && s.grade >= 4 ? '기본' : '심화');
+const lv = it => it.level || '심화';
 export const isOk = (it, bank) => !!it.ok && it.h === hashItem(it, bank.passages || {});
 
 // ---------------------------------------------------------------- 붙여 넣은 글 → 은행
@@ -22,7 +26,7 @@ export const isOk = (it, bank) => !!it.ok && it.h === hashItem(it, bank.passages
 //   #시험 상산_2_3            (시험 id 또는 '2주차 3회' 같은 이름)
 //   #지문 A
 //   지문 글 … ㉠<u>밑줄 칠 부분</u> …
-//   #문항 7-1 A              (원래 7번의 유사 문항 1, 지문 A를 씀. 지문 없는 문항은 이름을 비운다)
+//   #문항 7-1 A 심화         (원래 7번의 유사 문항 1, 지문 A, 심화 학생용. 지문 없는 문항은 이름을 비운다. 수준을 비우면 심화)
 //   발문
 //   #보기                    (없으면 생략)
 //   보기 글
@@ -58,9 +62,13 @@ export function parseBank(text, tests) {
         bankOf().passages[pname] = ''; mode = 'passage'; cur = null; continue;
       }
       if (k === '문항') {
-        const mm = rest.match(/^(\d+)\s*-\s*(\d+)\s*(?:지문)?\s*(.*)$/);
-        if (!mm) { push(`${line}번째 줄`, `#문항 뒤에는 ‘원래 번호-순번 지문이름’을 씁니다(예: #문항 7-1 A). 지금: ‘${rest}’`); cur = null; mode = null; continue; }
-        cur = { no: +mm[1], seq: +mm[2], pid: mm[3].trim(), stem: '', box: '', choices: [], answer: null, explain: '', line };
+        const mm = rest.match(/^(\d+)\s*-\s*(\d+)\s*(.*)$/);
+        if (!mm) { push(`${line}번째 줄`, `#문항 뒤에는 ‘원래 번호-순번 지문이름 수준’을 씁니다(예: #문항 7-1 A 심화). 지금: ‘${rest}’`); cur = null; mode = null; continue; }
+        const words = mm[3].replace(/지문/g, ' ').trim().split(/\s+/).filter(Boolean);
+        let level = '심화';
+        if (words.length && LEVELS.includes(words[words.length - 1])) level = words.pop();
+        if (words.length > 1) push(`${line}번째 줄`, `#문항 ${mm[1]}-${mm[2]} 뒤에는 지문 이름 하나와 수준(기본·심화)만 씁니다. 지금: ‘${mm[3]}’`);
+        cur = { no: +mm[1], seq: +mm[2], pid: words[0] || '', level, stem: '', box: '', choices: [], answer: null, explain: '', line };
         bankOf().items.push(cur); mode = 'stem'; continue;
       }
       if (!cur) { push(`${line}번째 줄`, `#${k}는 #문항 줄 다음에 와야 합니다.`); mode = null; continue; }
@@ -110,6 +118,7 @@ export function checkItem(it, passages, test) {
   if (!(it.no >= 1 && it.no <= test.answers.length)) e.push(`원래 번호 ${it.no}번이 이 시험(${test.answers.length}문항)에 없습니다.`);
   else if (test.answers[it.no - 1] == null) e.push(`원래 ${it.no}번은 정답이 없는(무효) 문항입니다.`);
   if (!(it.seq >= 1)) e.push('순번은 1부터 씁니다.');
+  if (!LEVELS.includes(lv(it))) e.push('수준은 기본 또는 심화로 씁니다.');
   if (it.pid && !(it.pid in passages)) e.push(`지문 ‘${it.pid}’가 이 시험 안에 없습니다(#지문 ${it.pid}).`);
   if (!it.stem) e.push('발문이 비어 있습니다.');
   const cs = it.choices || [];
@@ -155,21 +164,28 @@ export function mergeBank(old, add) {
 // ---------------------------------------------------------------- Claude에게 줄 요청문
 const LEVEL = {
   상산: '강남구 고2 문학 내신 고난도(상산고 출제 방식, sonmk-killer-literature) — 선지 한 단어 차이로 갈리는 함정',
-  연합: '학군지 고2 독서·문학 내신·모의고사 수준 — 원래 문항이 상이면 상, 중이면 중~상',
+  연합: '학군지 고2 독서·문학 내신·모의고사 고난도 — 정답률 낮은 킬러 문항 수준',
   매운: '강남 8학군 예비고1이 실제 시험에서 만나는 수준(학군지 고1 내신·실전 모의고사) — 너무 쉬운 확인형 금지',
 };
-export function bankRequest(t, nos, info = {}) {
+// need: { 번호: { 기본: 개수, 심화: 개수 } } — 문항마다 만들 수준과 개수
+export function bankRequest(t, need, info = {}) {
+  const nos = Object.keys(need).map(Number).sort((a, b) => a - b);
   const lines = nos.map(n => {
-    const x = info[n] || {};
+    const x = info[n] || {}, nd = need[n];
     const diff = (t.diffs || [])[n - 1] || x.diff || '';
-    return `- ${n}번 | 유형: ${(t.types || [])[n - 1] || '미정'} | 난도: ${diff || '미정'} | 정답: ${ansText(t.answers[n - 1], t.ox)}${x.rate != null ? ` | 정답률 ${Math.round(x.rate * 100)}%` : ''}${x.lure ? ` | 많이 고른 오답 ${x.lure}` : ''}`;
+    const make = LEVELS.filter(l => nd[l] > 0).map(l => `${l} ${nd[l]}개`).join(' · ');
+    return `- ${n}번 | 유형: ${(t.types || [])[n - 1] || '미정'} | 난도: ${diff || '미정'} | 정답: ${ansText(t.answers[n - 1], t.ox)}${x.rate != null ? ` | 정답률 ${Math.round(x.rate * 100)}%` : ''}${x.lure ? ` | 많이 고른 오답 ${x.lure}` : ''} | 만들 것: ${make}`;
   });
+  const total = nos.reduce((a, n) => a + LEVELS.reduce((b, l) => b + (need[n][l] || 0), 0), 0);
   const src = t.src && t.src.pages ? `\n\n[시험지 원문 — 지문은 여기서 그대로 가져옵니다]\n${t.src.pages.join('\n\n')}` : '\n\n(시험지 파일을 함께 올려 주세요)';
   return `[손민경 국어 클리닉 · 유사 문항 은행 제작 요청]
-반: ${GROUP_LABEL[t.group] || t.group} · 시험: ${testName(t)} (id ${t.id}) · ${nos.length}문항 · 문항마다 유사 문항 ${info.per || 2}개
+반: ${GROUP_LABEL[t.group] || t.group} · 시험: ${testName(t)} (id ${t.id}) · 원래 ${nos.length}문항 · 유사 문항 모두 ${total}개
 아래 원래 문항마다 유사 문항을 만들어 주세요. 사이트에 그대로 붙여 넣으므로 맨 아래 형식을 정확히 지켜 주세요.
-- 원래 문항과 같은 지문, 같은 유형. 난도는 원래 문항과 같거나 한 단계 위 — 원래 문항보다 쉬우면 안 됨. 발문·선지는 원래 문항과 겹치지 않게.
-- 난도 기준: ${LEVEL[t.group] || '원래 문항 수준'}.
+- 원래 문항과 같은 지문, 같은 유형. 발문·선지는 원래 문항과 겹치지 않게.
+- 문항마다 ‘만들 것’에 적힌 수준과 개수대로 만듭니다. 수준은 #문항 줄 끝에 씁니다.
+- 기본(기존 등급 4등급 이하 학생): 원래 문항과 같은 난도. 학생들이 낚인 함정을 다시 확인하되, 근거 문장을 찾으면 풀리게. 원래 문항보다 쉬우면 안 됨.
+- 심화(1~3등급 학생): 원래 문항보다 한 단계 위(원래가 하·중이면 상, 상이면 최상). 첫째는 낚인 함정을 더 교묘한 선지로, 둘째부터는 그 함정 + 다른 판단 하나를 한 선지 안에 겹치기.
+- 심화 난도 기준: ${LEVEL[t.group] || '원래 문항 수준'}.
 - 많이 고른 오답이 있으면 같은 함정을 다른 선지로 한 번 더 확인.
 - 모든 선지는 제시된 지문 안에서 근거를 찾을 수 있어야 함((중략)된 내용은 묻지 않음). 5지선다, 정답 1개.
 - ㉠~㉤·ⓐ~ⓔ를 쓰면 지문·〈보기〉에서 그 기호 바로 뒤에 밑줄 범위를 <u>…</u>로 표시(예: ㉠<u>님은 갔습니다</u>).
@@ -181,7 +197,7 @@ ${lines.join('\n')}
 #시험 ${t.id}
 #지문 A
 (지문 글. 문단은 줄을 바꿉니다.)
-#문항 7-1 A
+#문항 7-1 A 기본
 (발문)
 #보기
 (〈보기〉가 있을 때만)
@@ -193,7 +209,9 @@ ${lines.join('\n')}
 ⑤ …
 #정답 3
 #해설
-(정답 근거 문장 + 오답 선지가 틀린 이유)${src}`;
+(정답 근거 문장 + 오답 선지가 틀린 이유)
+#문항 7-2 A 심화
+(같은 방식으로 이어서 — 순번은 수준과 상관없이 1, 2, 3…)${src}`;
 }
 
 // ---------------------------------------------------------------- 학생별 클리닉지 조립
@@ -223,16 +241,16 @@ export function buildClinic(tests, kids, results, banks, opt = {}) {
     }
     if (!rows.length && !missing.length && !opt.perfect) { skipped.push(s); continue; }
     // 2) 틀린 문항마다 검수 완료 유사 문항
-    const qs = [];
+    const qs = [], L = levelOf(s);
     for (const w of rows) {
       const b = banks[w.t.id];
-      const all = b ? b.items.filter(it => it.no === w.n) : [];
+      const all = b ? b.items.filter(it => it.no === w.n && lv(it) === L) : [];
       const ok = all.filter(it => isOk(it, b)).slice(0, per);
       if (ok.length) for (const it of ok) qs.push({ from: w, it, bank: b });
       else {
         const wait = all.length ? ` (검수 대기 ${all.length}개)` : '';
-        if (opt.fallback) { qs.push({ from: w, fb: true }); warns.push({ kind: 'fb', key: w.key, msg: `${testName(w.t)} ${w.n}번: 검수 완료 유사 문항이 없어 ‘원래 문항 다시 풀기’로 대신합니다${wait}.` }); }
-        else errors.push({ kind: 'bank', key: w.key, testId: w.t.id, no: w.n, msg: `${testName(w.t)} ${w.n}번: 검수 완료 유사 문항이 없습니다${wait}.` });
+        if (opt.fallback) { qs.push({ from: w, fb: true }); warns.push({ kind: 'fb', key: w.key, msg: `${testName(w.t)} ${w.n}번 ${L}: 검수 완료 유사 문항이 없어 ‘원래 문항 다시 풀기’로 대신합니다${wait}.` }); }
+        else errors.push({ kind: 'bank', key: w.key, level: L, testId: w.t.id, no: w.n, msg: `${testName(w.t)} ${w.n}번 ${L}용: 검수 완료 유사 문항이 없습니다${wait}.` });
       }
     }
     // 같은 지문(시험+지문 이름)은 한 번만 싣고 그 아래에 문항을 모은다
@@ -244,7 +262,7 @@ export function buildClinic(tests, kids, results, banks, opt = {}) {
       blocks.push({ pk, t: q.from.t, pid: q.fb ? '' : q.it.pid, passage: pk ? q.bank.passages[q.it.pid] : '', qs: [q] });
     }
     let no = 0; for (const b of blocks) for (const q of b.qs) q.num = ++no;
-    sheets.push({ s, rows, missing, blocks, nq: no });
+    sheets.push({ s, level: L, rows, missing, blocks, nq: no });
   }
   // 같은 경고는 한 번만
   const uniq = a => { const seen = new Set(); return a.filter(x => { const k = x.msg; if (seen.has(k)) return false; seen.add(k); return true; }); };
@@ -359,13 +377,13 @@ export function answersHTML(built, meta) {
       used.set(`${q.from.t.id}:${itemKey(q.it)}`, q);
       return `${q.num}. ${CIRC[q.it.answer - 1]}`;
     });
-    return `<tr><td><b>${esc(sh.s.name)}</b> ${esc(sh.s.code)}</td><td>${cells.join('&nbsp; ') || '-'}</td></tr>`;
+    return `<tr><td><b>${esc(sh.s.name)}</b> ${esc(sh.s.code)} · ${esc(sh.level)}</td><td>${cells.join('&nbsp; ') || '-'}</td></tr>`;
   }).join('');
   const exps = [...used.values()].sort((a, b) => a.from.t.id.localeCompare(b.from.t.id) || a.it.no - b.it.no || a.it.seq - b.it.seq);
   let last = '';
   const ex = exps.map(q => {
     const h = testName(q.from.t), head = h !== last ? `<div class="exp-h">${esc(h)}</div>` : ''; last = h;
-    return `${head}<div class="exp"><b class="k">${q.it.no}번 유사 ${q.it.seq} · 정답 ${CIRC[q.it.answer - 1]}</b> ${esc(q.it.stem.split('\n')[0].slice(0, 60))}<br>${multi(q.it.explain)}</div>`;
+    return `${head}<div class="exp"><b class="k">${q.it.no}번 유사 ${q.it.seq}(${lv(q.it)}) · 정답 ${CIRC[q.it.answer - 1]}</b> ${esc(q.it.stem.split('\n')[0].slice(0, 60))}<br>${multi(q.it.explain)}</div>`;
   }).join('');
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(meta.title)} 클리닉 정답·해설</title><style>${CSS}</style></head><body>
 <div class="ans-h"><span class="big">정답</span><span class="ttl">${esc(meta.title)} 클리닉 · ${esc(meta.cls)}${meta.range ? ' · ' + esc(meta.range) : ''}</span></div>
@@ -418,6 +436,7 @@ export function verifySheets(doc, { tests, kids, results, banks, opt, pageH }) {
       const test = tests.find(t => t.id === tid);
       if (!it || !isOk(it, b)) { errs.push(`${who}: 검수 완료가 아닌 유사 문항(${ik})이 들어 있습니다.`); continue; }
       if (`${tid}#${it.no}` !== q.dataset.from) errs.push(`${who}: 유사 문항(${ik})이 다른 원래 문항에 붙어 있습니다.`);
+      if (lv(it) !== levelOf(s)) errs.push(`${who}: ${levelOf(s)} 학생에게 ${lv(it)}용 유사 문항(${ik})이 들어 있습니다.`);
       if (q.querySelectorAll('ol.choices li').length !== 5) errs.push(`${who}: ${ik} 선지가 5개가 아닙니다.`);
       for (const e of checkItem(it, b.passages, test)) errs.push(`${who}: ${testName(test)} ${ik} — ${e}`);
       // 기호가 있으면 같은 묶음의 지문·보기에 그 기호 + 밑줄이 실제로 찍혔는지

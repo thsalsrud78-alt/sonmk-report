@@ -447,11 +447,13 @@ export function parseRoster(text, old = []) {
     if (classes.some(c => c.startsWith('?'))) errs.push(`${i + 1}째 줄: 반 이름 '${classes.find(c => c.startsWith('?')).slice(1)}'`);
     const pin = (p[3] || '').replace(/\D/g, '');
     if (pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
-    let phone = '', en = '', days = '';
+    let phone = '', en = '', days = '', grade = null;
     for (const f of p.slice(4)) {
       if (!f) continue;
       const d = f.replace(/\D/g, '');
-      if (/[A-Za-z]/.test(f)) en = f.replace(/[^A-Za-z\s-]/g, '').replace(/\s+/g, ' ').trim();
+      const gm = f.replace(/\s/g, '').match(/^([1-9])등급$/);
+      if (gm) grade = +gm[1];
+      else if (/[A-Za-z]/.test(f)) en = f.replace(/[^A-Za-z\s-]/g, '').replace(/\s+/g, ' ').trim();
       else if (d.length === 8 || (d.length === 11 && d.startsWith('010'))) phone = d.slice(-8);
       else if (/^[월화수목금토일\s·\/]+$/.test(f)) days = f;
       else errs.push(`${i + 1}째 줄: '${f}'을(를) 알아보지 못했습니다`);
@@ -460,7 +462,7 @@ export function parseRoster(text, old = []) {
     if (out.some(s => s.code === code)) errs.push(`${i + 1}째 줄: 번호 ${code} 중복`);
     if (phone && out.some(s => s.phone === phone)) errs.push(`${i + 1}째 줄: 휴대폰 번호 중복(${out.find(s => s.phone === phone).name})`);
     const o = prev[code];
-    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, token: o?.token || newToken(), docId: o?.docId || '' });
+    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, grade, token: o?.token || newToken(), docId: o?.docId || '' });
   });
   return { students: out, errs };
 }
