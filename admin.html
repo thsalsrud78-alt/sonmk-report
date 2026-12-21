@@ -29,6 +29,7 @@
   td.hlc{background:var(--hl)}
   img.nm{height:26px;border:1px solid var(--rule);margin-top:3px;background:#fff}
   .typelist{font-size:12.5px;color:var(--gray);line-height:1.7}
+  .row[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -54,6 +55,7 @@
       <button data-t="quiz">모닝 퀴즈</button>
       <button data-t="print">OMR 인쇄</button>
       <button data-t="clinic">클리닉 표</button>
+      <button data-t="sheet">클리닉지</button>
     </nav>
 
     <!-- 주간 안내·문자 -->
@@ -294,6 +296,51 @@
         <div class="row" id="cOutBtns" hidden><button class="sub" id="cOutCopy">만든 문항 복사</button><button class="sub" id="cOutSave">텍스트 파일로 저장</button></div>
       </div>
     </section>
+
+    <!-- 클리닉지 -->
+    <section data-p="sheet" hidden>
+      <h1>클리닉지</h1>
+      <p class="muted">유사 문항은 <b>원래 문항마다 한 번</b> 만들어 검수해 둡니다. 같은 문항을 틀린 학생은 같은 유사 문항을 받습니다. 학생별 클리닉지는 채점 결과와 <b>검수 완료</b> 문항만으로 사이트가 자동으로 묶고, 인쇄 전 자동 검사를 통과해야 인쇄할 수 있습니다.</p>
+      <div class="sec" id="kBox">
+        <div class="sh"><span class="no">01</span><h2>유사 문항 은행</h2></div>
+        <div class="grid2">
+          <div><label for="kGroup">반</label><select id="kGroup"></select></div>
+          <div><label for="kTest">시험</label><select id="kTest"></select></div>
+        </div>
+        <div class="scroll"><table id="kStat"><thead><tr><th>번호</th><th>유형</th><th>정답</th><th>정답률</th><th>틀린 학생</th><th>유사 문항<br><span class="muted">검수 완료 / 전체</span></th></tr></thead><tbody></tbody></table></div>
+        <div class="grid2">
+          <div><label for="kPer">원래 문항마다 유사 문항</label><select id="kPer"><option>1</option><option selected>2</option><option>3</option></select></div>
+          <div><label>&nbsp;</label><p class="muted" id="kSum" style="margin:10px 0 0"></p></div>
+        </div>
+        <div class="row"><button id="kAskAll">전 문항 요청문 복사 (과제 등록 때 미리)</button><button class="sub" id="kAskWrong">틀린 학생 있는 문항 중 아직 없는 것만</button></div>
+        <p class="muted">요청문을 Claude 채팅에 붙여 넣으면(시험지 원문이 저장돼 있지 않으면 시험지 파일도 함께), 정해진 형식으로 유사 문항을 돌려받습니다. 그 글을 아래에 그대로 붙여 넣으세요.</p>
+        <label for="kPaste">Claude가 돌려준 유사 문항 붙여 넣기</label>
+        <textarea id="kPaste" rows="9" placeholder="#시험 상산_2_3&#10;#지문 A&#10;…&#10;#문항 7-1 A&#10;…"></textarea>
+        <div class="row"><button id="kLoad">검사하고 은행에 넣기</button></div>
+        <div class="msg" id="kMsg"></div>
+        <div class="row" id="kListBar" hidden><span class="muted" id="kListN" style="align-self:center"></span><button class="sub" id="kAllOk">이 시험 문항 모두 검수 완료</button></div>
+        <div id="kList"></div>
+      </div>
+      <div class="sec">
+        <div class="sh"><span class="no">02</span><h2>학생별 클리닉지 만들기</h2></div>
+        <div class="grid2">
+          <div><label for="csGroup">반</label><select id="csGroup"></select></div>
+          <div><label for="csWeek">범위</label><select id="csWeek"></select></div>
+        </div>
+        <div id="csTests" style="margin:8px 0"></div>
+        <div class="grid2">
+          <div><label for="csPer">틀린 문항마다 유사 문항</label><select id="csPer"><option selected>1</option><option>2</option><option>3</option></select></div>
+          <div><label>&nbsp;</label>
+            <label class="chip" style="display:flex"><input type="checkbox" id="csFb"> 검수 완료 유사 문항이 없는 오답은 ‘원래 문항 다시 풀기’로 대신</label>
+            <label class="chip" style="display:flex"><input type="checkbox" id="csPerfect"> 다 맞힌 학생도 출력</label></div>
+        </div>
+        <div class="row"><button id="csBuild">클리닉지 만들고 검사하기</button></div>
+        <div id="csCheck"></div>
+        <div class="row" id="csBtns" hidden><button id="csPrint" disabled>인쇄 / PDF로 저장</button><button class="sub" id="csPrintAns" disabled>정답·해설 인쇄 (선생님용)</button></div>
+        <iframe id="csFrame" title="클리닉지 미리보기" style="width:100%;height:880px;border:1px solid var(--rule);background:#FCFBF9;margin-top:10px" hidden></iframe>
+        <iframe id="csAnsFrame" title="정답·해설" style="position:absolute;width:800px;height:10px;left:-9999px" hidden></iframe>
+      </div>
+    </section>
   </div>
 </div>
 <div class="zoom" id="zoom"><img alt="OMR 원본"></div>
@@ -304,6 +351,7 @@ import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
 import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
 import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
+import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
 import { CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
@@ -342,11 +390,13 @@ const byPhone = p => (p ? S.roster.find(s => s.phone === p) : null);
   $('who').textContent = u?.email || '';
   $('app').hidden = false;
   await loadAll();
-  initTabs(); initWeekly(); initTests(); initRoster(); initGrade(); initClinic(); initAtt(); initPrint(); initAuto(); initHex(); initQuiz();
+  initTabs(); initWeekly(); initTests(); initRoster(); initGrade(); initClinic(); initSheet(); initAtt(); initPrint(); initAuto(); initHex(); initQuiz();
 })();
 
 async function loadAll() {
-  [S.tests, S.roster, S.results, S.weekly, S.subs, S.settings] = await Promise.all([S.db.listTests(), S.db.getRoster(), S.db.listResults(), S.db.listWeekly(), S.db.listSubmissions(), S.db.getSettings()]);
+  let banks;
+  [S.tests, S.roster, S.results, S.weekly, S.subs, S.settings, banks] = await Promise.all([S.db.listTests(), S.db.getRoster(), S.db.listResults(), S.db.listWeekly(), S.db.listSubmissions(), S.db.getSettings(), S.db.listBanks()]);
+  S.banks = Object.fromEntries(banks.map(b => [b.testId, b]));
   const gb = document.querySelector('#tabs button[data-t=grade]');
   if (gb) gb.textContent = S.subs.length ? `OMR 채점 (${S.subs.length})` : 'OMR 채점';
   S.tests.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.title.localeCompare(a.title));
@@ -380,6 +430,7 @@ function initTabs() {
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== b.dataset.t; });
     if (b.dataset.t === 'clinic') renderClinic();
+    if (b.dataset.t === 'sheet') renderSheetTab();
     if (b.dataset.t === 'att') renderAtt();
     if (b.dataset.t === 'hex') renderHex();
     if (b.dataset.t === 'quiz') renderQuiz();
@@ -786,7 +837,10 @@ async function processSubs() {
   $('subGo').disabled = true;
   const list = picked.map(x => {
     const t = S.tests.find(y => y.id === x.testId);
-    return { testId: x.testId, code: x.code, answers: (x.answers || []).slice(0, t.answers.length), at: x.at || new Date().toISOString(), late: !!(t.due && x.at && new Date(x.at) > new Date(t.due)), by: 'student' };
+    // 클리닉지에 쓰기 전에 선생님 확인이 필요한 답안: 휴대폰 번호가 다르거나 못 읽음, 흐림·두 개·빈칸 표시를 학생이 고치지 않음
+    const fl = (x.flags || []).map(f => (typeof f === 'object' ? f.n : f)).filter(n => n <= t.answers.length);
+    const chk = [x.idRead === 'diff' ? 'OMR 휴대폰 번호가 다름' : x.idRead === 'none' ? 'OMR 휴대폰 번호 못 읽음' : '', fl.length && !x.edited ? `${fl.join('·')}번 흐림·두 개·빈칸` : ''].filter(Boolean);
+    return { testId: x.testId, code: x.code, answers: (x.answers || []).slice(0, t.answers.length), at: x.at || new Date().toISOString(), late: !!(t.due && x.at && new Date(x.at) > new Date(t.due)), by: 'student', ...(chk.length ? { chk } : {}) };
   });
   await S.db.saveResults(list);
   await S.db.deleteSubmissions(picked.map(x => x.id));
@@ -1112,6 +1166,190 @@ function initPrint() {
   $('pWeek').onchange = update; $('pRound').onchange = update; $('pKind').onchange = update;
   $('pOpen').onclick = update;
   opts(); update();
+}
+
+// ------------------------------------------------ 클리닉지 (유사 문항 은행 + 학생별 자동 조립 + 인쇄 전 검사)
+const CLINIC_GROUPS = ['상산', '연합', '매운'];
+const kidsOf = g => S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === g)).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+const testsOf = g => S.tests.filter(t => t.group === g).sort((a, b) => (+a.week || 0) - (+b.week || 0) || (+a.round || 0) - (+b.round || 0) || String(a.date).localeCompare(String(b.date)));
+let built = null, builtCtx = null;
+function initSheet() {
+  const opts = CLINIC_GROUPS.map(g => `<option value="${g}">${esc(GROUP_LABEL[g])}</option>`).join('');
+  $('kGroup').innerHTML = opts; $('csGroup').innerHTML = opts;
+  $('kGroup').onchange = () => { fillKTests(); renderBank(); };
+  $('kTest').onchange = renderBank;
+  $('kPer').onchange = renderBank;
+  $('kAskAll').onclick = () => askBank(false);
+  $('kAskWrong').onclick = () => askBank(true);
+  $('kLoad').onclick = loadBank;
+  $('kAllOk').onclick = async () => {
+    const t = curKTest(), b = t && S.banks[t.id]; if (!b) return;
+    const todo = b.items.filter(it => !it.ok && !checkItem(it, b.passages, t).length);
+    if (!todo.length) return toast('검수할 문항이 없습니다');
+    if (!confirm(`${testName(t)} 유사 문항 ${todo.length}개를 모두 검수 완료로 표시할까요?\n(문항을 다 읽어 본 뒤에만 누르세요)`)) return;
+    todo.forEach(it => { it.ok = true; });
+    await S.db.saveBank(b); renderBank(); toast(`${todo.length}개 검수 완료`);
+  };
+  $('kList').addEventListener('change', async e => {
+    const k = e.target.dataset.ok; if (!k) return;
+    const t = curKTest(), b = S.banks[t.id], it = b.items.find(x => itemKey(x) === k);
+    it.ok = e.target.checked; await S.db.saveBank(b); renderBank();
+  });
+  $('kList').addEventListener('click', async e => {
+    const k = e.target.dataset.del; if (!k) return;
+    if (!confirm(`유사 문항 ${k}를 은행에서 지울까요?`)) return;
+    const t = curKTest(), b = S.banks[t.id];
+    b.items = b.items.filter(x => itemKey(x) !== k);
+    const used = new Set(b.items.map(x => x.pid).filter(Boolean));
+    for (const p of Object.keys(b.passages)) if (!used.has(p)) delete b.passages[p];
+    if (b.items.length) await S.db.saveBank(b); else { await S.db.deleteBank(t.id); delete S.banks[t.id]; }
+    renderBank();
+  });
+  $('csGroup').onchange = () => { fillPWeeks(); fillPTests(); };
+  $('csWeek').onchange = fillPTests;
+  $('csBuild').onclick = buildSheets;
+  ['csPer', 'csFb', 'csPerfect'].forEach(id => { $(id).onchange = () => { built = null; $('csBtns').hidden = true; $('csCheck').innerHTML = ''; }; });
+  $('csTests').onchange = () => { built = null; $('csBtns').hidden = true; $('csCheck').innerHTML = ''; };
+  $('csPrint').onclick = () => { if (!built || built.blocked) return; $('csFrame').contentWindow.focus(); $('csFrame').contentWindow.print(); };
+  $('csPrintAns').onclick = () => {
+    if (!built || built.blocked) return;
+    const f = $('csAnsFrame'); f.hidden = false; f.srcdoc = answersHTML(built.data, built.meta);
+    f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); };
+  };
+  $('csCheck').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    b.disabled = true;
+    if (b.dataset.key) {
+      const [tid, no] = b.dataset.key.split('#'), t = S.tests.find(x => x.id === tid);
+      t.keyOk = { ...(t.keyOk || {}), [no]: true }; await S.db.saveTest(t);
+    } else if (b.dataset.chk) {
+      const [tid, code] = b.dataset.chk.split('__'), r = S.results.find(x => x.testId === tid && x.code === code);
+      r.chkOk = true; await S.db.saveResults([r]);
+    } else if (b.dataset.bank) {
+      const [tid] = b.dataset.bank.split('#'), t = S.tests.find(x => x.id === tid);
+      $('kGroup').value = t.group; fillKTests(); $('kTest').value = tid; renderBank();
+      $('kBox').scrollIntoView({ behavior: 'smooth' }); b.disabled = false; return;
+    }
+    await buildSheets();
+  });
+}
+function renderSheetTab() {
+  if (!$('kTest').options.length) fillKTests();
+  renderBank();
+  if (!$('csWeek').options.length) { fillPWeeks(); fillPTests(); }
+}
+const curKTest = () => S.tests.find(t => t.id === $('kTest').value);
+function fillKTests() {
+  const keep = $('kTest').value, ts = testsOf($('kGroup').value).slice().reverse();
+  $('kTest').innerHTML = ts.map(t => { const b = S.banks[t.id]; return `<option value="${esc(t.id)}">${esc(testName(t))} · ${esc(t.date || '')}${b ? ` · 유사 ${b.items.filter(it => isOk(it, b)).length}/${b.items.length}` : ''}</option>`; }).join('') || '<option value="">이 반 시험이 없습니다</option>';
+  if ([...$('kTest').options].some(o => o.value === keep)) $('kTest').value = keep;
+}
+function bankInfo(t) {
+  const kids = kidsOf(t.group), rs = S.results.filter(r => r.testId === t.id && kids.some(k => k.code === r.code));
+  return Object.fromEntries(t.answers.map((a, i) => {
+    const wrong = rs.filter(r => r.answers[i] !== a), picks = {};
+    for (const r of wrong) if (r.answers[i] != null) { const k = ansText(r.answers[i], t.ox); picks[k] = (picks[k] || 0) + 1; }
+    const top = Object.entries(picks).sort((x, y) => y[1] - x[1])[0];
+    return [i + 1, { took: rs.length, wrong: wrong.length, rate: rs.length ? (rs.length - wrong.length) / rs.length : null, lure: top ? `${top[0]} ${top[1]}명` : '' }];
+  }));
+}
+function renderBank() {
+  const t = curKTest(), body = $('kStat').querySelector('tbody');
+  if (!t) { body.innerHTML = '<tr><td colspan="6" class="muted">시험이 없습니다.</td></tr>'; $('kList').innerHTML = ''; $('kListBar').hidden = true; $('kSum').textContent = ''; return; }
+  const b = S.banks[t.id], info = bankInfo(t), per = +$('kPer').value;
+  let need = 0;
+  body.innerHTML = t.answers.map((a, i) => {
+    if (a == null) return '';
+    const n = i + 1, x = info[n], its = b ? b.items.filter(it => it.no === n) : [], ok = its.filter(it => isOk(it, b)).length;
+    const miss = x.wrong > 0 && ok === 0; if (miss) need++;
+    return `<tr class="${miss ? 'hl' : ''}"><td><b>${n}번</b></td><td>${esc((t.types || [])[i] || '-')}</td><td>${esc(ansText(a, t.ox))}</td><td>${x.rate == null ? '-' : Math.round(x.rate * 100) + '%'}</td><td>${x.wrong ? `${x.wrong}명${x.lure ? ` <span class="muted">(${esc(x.lure)})</span>` : ''}` : '-'}</td><td>${its.length ? `<b class="${ok < its.length ? 'or' : ''}">${ok}</b> / ${its.length}` : '<span class="muted">없음</span>'}${miss ? ' <b class="or">← 필요</b>' : ''}</td></tr>`;
+  }).join('');
+  $('kSum').textContent = `틀린 학생이 있는데 검수 완료 유사 문항이 없는 문항 ${need}개`;
+  // 은행 문항 미리보기 + 검수 완료
+  const its = b ? b.items : [];
+  $('kListBar').hidden = !its.length;
+  $('kListN').textContent = its.length ? `이 시험 유사 문항 ${its.length}개 · 검수 완료 ${its.filter(it => isOk(it, b)).length}개` : '';
+  const U = v => esc(v).replace(/&lt;u&gt;/g, '<u>').replace(/&lt;\/u&gt;/g, '</u>').replace(/\n/g, '<br>');
+  $('kList').innerHTML = its.map(it => {
+    const errs = checkItem(it, b.passages, t), ok = isOk(it, b);
+    return `<div class="auto" style="${ok ? '' : 'background:var(--hl);padding:10px'}">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${it.no}번 유사 ${it.seq}</b><span class="muted">${esc((t.types || [])[it.no - 1] || '')}${it.pid ? ` · 지문 ${esc(it.pid)}` : ''}</span>
+      <label class="chip" style="margin-left:auto"><input type="checkbox" data-ok="${esc(itemKey(it))}" ${it.ok && ok ? 'checked' : ''} ${errs.length ? 'disabled' : ''}> 검수 완료</label><button class="sub" data-del="${esc(itemKey(it))}" style="min-height:32px;padding:4px 10px">지우기</button></div>
+      ${errs.length ? `<p class="msg err">${errs.map(esc).join('<br>')}</p>` : ''}
+      ${it.pid ? `<details><summary class="muted">지문 ${esc(it.pid)} 보기</summary><div style="border:1px solid var(--ink);padding:8px 10px;margin:6px 0;font-size:14px;line-height:1.7">${U(b.passages[it.pid])}</div></details>` : ''}
+      <p style="font-weight:700;margin:6px 0 4px">${U(it.stem)}</p>
+      ${it.box ? `<div style="border:1px solid var(--ink);padding:6px 10px;margin:4px 0;font-size:14px">〈보기〉 ${U(it.box)}</div>` : ''}
+      <ol style="list-style:none;padding:0;margin:4px 0;font-size:14.5px">${it.choices.map((c, i) => `<li style="${i + 1 === it.answer ? 'font-weight:700;color:var(--or)' : ''}">${'①②③④⑤'[i]} ${U(c)}</li>`).join('')}</ol>
+      <p class="muted" style="font-size:13.5px">정답 ${'①②③④⑤'[it.answer - 1] || '?'} · ${U(it.explain)}</p></div>`;
+  }).join('');
+}
+function askBank(onlyNeeded) {
+  const t = curKTest(); if (!t) return toast('시험을 고르세요');
+  const b = S.banks[t.id], info = bankInfo(t);
+  const nos = t.answers.map((a, i) => i + 1).filter(n => t.answers[n - 1] != null && (!onlyNeeded || (info[n].wrong > 0 && !(b && b.items.some(it => it.no === n && isOk(it, b))))));
+  if (!nos.length) return toast(onlyNeeded ? '새로 만들 문항이 없습니다' : '정답이 있는 문항이 없습니다');
+  info.per = +$('kPer').value;
+  copy(bankRequest(t, nos, info));
+}
+async function loadBank() {
+  const msg = $('kMsg'), txt = $('kPaste').value;
+  if (!txt.trim()) { msg.className = 'msg err'; msg.textContent = '붙여 넣은 글이 없습니다.'; return; }
+  const { banks, errors } = parseBank(txt, S.tests);
+  if (errors.length || !banks.length) {
+    msg.className = 'msg err';
+    msg.innerHTML = `<b>오류 ${errors.length || 1}개 — 하나도 넣지 않았습니다.</b> 고쳐서(또는 Claude에게 이 오류를 보여 주고 다시 받아) 다시 붙여 넣으세요.<br>` + (errors.length ? errors.map(e => `· ${esc(e.where)}: ${esc(e.msg)}`).join('<br>') : '· 문항이 하나도 없습니다.');
+    return;
+  }
+  $('kLoad').disabled = true;
+  const done = [];
+  for (const add of banks) {
+    const m = mergeBank(S.banks[add.testId], add);
+    await S.db.saveBank(m); S.banks[add.testId] = m;
+    done.push(`${testName(S.tests.find(t => t.id === add.testId))} ${add.items.length}개`);
+  }
+  $('kLoad').disabled = false;
+  const first = banks[0].testId, t = S.tests.find(x => x.id === first);
+  $('kGroup').value = t.group; fillKTests(); $('kTest').value = first; renderBank();
+  msg.className = 'msg ok'; msg.innerHTML = `넣었습니다: ${esc(done.join(' · '))}. <b>아래에서 문항을 읽고 ‘검수 완료’를 눌러야 클리닉지에 들어갑니다.</b> 내용이 바뀐 문항은 검수 완료가 풀립니다.`;
+  $('kPaste').value = '';
+}
+function fillPWeeks() {
+  const ts = testsOf($('csGroup').value), ws = [...new Set(ts.filter(t => t.week).map(t => +t.week))].sort((a, b) => b - a);
+  $('csWeek').innerHTML = ws.map(w => `<option value="${w}">${w}주차</option>`).join('') + '<option value="all">직접 고르기 (전체 시험)</option>';
+}
+function fillPTests() {
+  const v = $('csWeek').value, ts = testsOf($('csGroup').value).filter(t => v === 'all' || +t.week === +v);
+  const has = t => S.results.some(r => r.testId === t.id);
+  $('csTests').innerHTML = ts.map(t => `<label class="chip"><input type="checkbox" value="${esc(t.id)}" ${v !== 'all' && has(t) ? 'checked' : ''}> ${esc(testName(t))}${has(t) ? '' : ' <span class="muted">(결과 없음)</span>'}</label>`).join('') || '<span class="muted">이 범위에 시험이 없습니다.</span>';
+  built = null; $('csBtns').hidden = true; $('csCheck').innerHTML = ''; $('csFrame').hidden = true;
+}
+async function buildSheets() {
+  const g = $('csGroup').value, ids = [...$('csTests').querySelectorAll('input:checked')].map(i => i.value);
+  const tests = testsOf(g).filter(t => ids.includes(t.id));
+  if (!tests.length) return toast('시험을 고르세요');
+  const kids = kidsOf(g), opt = { per: +$('csPer').value, fallback: $('csFb').checked, perfect: $('csPerfect').checked };
+  const data = buildClinic(tests, kids, S.results, S.banks, opt);
+  const v = $('csWeek').value;
+  const meta = { title: v === 'all' ? '클리닉' : `${v}주차`, cls: GROUP_LABEL[g], range: tests.length > 3 ? `${testName(tests[0])} ~ ${testName(tests[tests.length - 1])}` : tests.map(testName).join(', ') };
+  const f = $('csFrame'); f.hidden = false;
+  await new Promise(res => { f.onload = res; f.srcdoc = sheetsHTML(data, meta); });
+  await new Promise(r => setTimeout(r, 150));
+  const pageH = (297 - 19 - 15) / 25.4 * 96 - 40;
+  const ver = verifySheets(f.contentDocument, { tests, kids, results: S.results, banks: S.banks, opt: { ...opt, knownMissing: new Set(data.errors.filter(e => e.kind === 'bank').map(e => e.key)) }, pageH });
+  const ord = { key: 0, chk: 1, bank: 2, dom: 3 }, errs = [...data.errors, ...ver.errs.map(msg => ({ kind: 'dom', msg }))].sort((a, b) => ord[a.kind] - ord[b.kind]), warns = [...data.warns, ...ver.warns.map(msg => ({ msg }))];
+  built = { data, meta, blocked: errs.length > 0 };
+  const act = e => e.kind === 'key' ? ` <button class="sub" data-key="${esc(e.testId)}#${e.no}" style="min-height:30px;padding:3px 10px">정답 맞음</button>`
+    : e.kind === 'chk' ? ` <button class="sub" data-chk="${esc(e.testId)}__${esc(e.code)}" style="min-height:30px;padding:3px 10px">종이 OMR 확인함(답 그대로)</button>`
+    : e.kind === 'bank' ? ` <button class="sub" data-bank="${esc(e.key)}" style="min-height:30px;padding:3px 10px">은행에서 만들기</button>` : '';
+  const nq = data.sheets.reduce((a, s) => a + s.nq, 0);
+  $('csCheck').innerHTML = `<div class="auto">
+    <p><b>${errs.length ? `<span class="or">인쇄 전 검사: 오류 ${errs.length}개 — 고쳐야 인쇄할 수 있습니다</span>` : '인쇄 전 검사 통과 ✓'}</b></p>
+    <p class="muted">클리닉지 ${data.sheets.length}명 · 유사 문항 ${nq}개${data.skipped.length ? ` · 다 맞혀서 뺀 학생 ${data.skipped.length}명(${esc(data.skipped.map(s => s.name).join(', '))})` : ''}</p>
+    ${errs.length ? `<div class="msg err" style="line-height:1.9">${errs.map(e => `· ${esc(e.msg)}${act(e)}`).join('<br>')}</div>` : ''}
+    ${warns.length ? `<div class="muted" style="line-height:1.8">${warns.map(e => `· ${esc(e.msg)}`).join('<br>')}</div>` : ''}
+    ${errs.length ? '' : '<p class="muted">검사한 것: 학생마다 틀린 문항 = 표·유사 문항이 정확히 일치, 다른 학생 이름 없음, 미제출 표시, 검수 완료 문항만, 선지 5개·정답·해설, ㉠·ⓐ 밑줄, 한 문항이 쪽을 넘지 않음, OMR 확인 필요 답안·정답 의심 문항 없음.</p>'}
+  </div>`;
+  $('csBtns').hidden = false; $('csPrint').disabled = $('csPrintAns').disabled = built.blocked;
 }
 
 // ------------------------------------------------ 클리닉 표

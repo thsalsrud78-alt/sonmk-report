@@ -48,6 +48,10 @@ function demoStore() {
     async deleteSubmissions(ids) { const a = get('subs', {}); ids.forEach(i => delete a[i]); put('subs', a); },
     async saveReports(list) { const a = get('reports', {}); for (const { id, data, old } of list) { if (old && old !== id) delete a[old]; a[id] = data; } put('reports', a); },
     async getReport(id) { return get('reports', {})[id] || null; },
+    // 클리닉 유사 문항 은행(시험별, 선생님만)
+    async listBanks() { return Object.values(get('banks', {})); },
+    async saveBank(b) { const a = get('banks', {}); a[b.testId] = b; put('banks', a); },
+    async deleteBank(id) { const a = get('banks', {}); delete a[id]; put('banks', a); },
     async getConf() { return get('conf', {}); },
     async saveConf(c) { put('conf', c); },
     // 모닝크루 퀴즈 게임 (quiz.html이 같은 저장소를 읽는다)
@@ -115,6 +119,10 @@ async function fireStore() {
       b => b.set(d('reports', id), data),
     ])),
     async getReport(id) { const s = await fs.getDoc(d('reports', id)); return s.exists() ? s.data() : null; },
+    // 클리닉 유사 문항 은행(시험별). 규칙의 맨 아래 '선생님만' 칸에 들어간다.
+    async listBanks() { return (await fs.getDocs(col('clinicBank'))).docs.map(x => x.data()); },
+    saveBank: b => fs.setDoc(d('clinicBank', b.testId), b),
+    deleteBank: id => fs.deleteDoc(d('clinicBank', id)),
     // 선생님 설정(모닝크루 시작일·분석표 기간): 선생님만
     async getConf() { const s = await fs.getDoc(d('conf', 'main')); return s.exists() ? s.data() : {}; },
     saveConf: c => fs.setDoc(d('conf', 'main'), c),
