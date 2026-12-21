@@ -1250,7 +1250,8 @@ function bankInfo(t) {
     const wrong = rs.filter(r => r.answers[i] !== a), picks = {};
     for (const r of wrong) if (r.answers[i] != null) { const k = ansText(r.answers[i], t.ox); picks[k] = (picks[k] || 0) + 1; }
     const top = Object.entries(picks).sort((x, y) => y[1] - x[1])[0];
-    return [i + 1, { took: rs.length, wrong: wrong.length, rate: rs.length ? (rs.length - wrong.length) / rs.length : null, lure: top ? `${top[0]} ${top[1]}명` : '' }];
+    const rate = rs.length ? (rs.length - wrong.length) / rs.length : null;
+    return [i + 1, { took: rs.length, wrong: wrong.length, rate, diff: rate == null || rs.length < 5 ? '' : rate >= 0.8 ? '하' : rate >= 0.5 ? '중' : '상', lure: top ? `${top[0]} ${top[1]}명` : '' }];
   }));
 }
 function renderBank() {
