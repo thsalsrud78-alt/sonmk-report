@@ -6,7 +6,7 @@
 <title>문학 선지 함정 찾기 · 손민경 국어</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500&family=Jua&display=swap">
 <link rel="stylesheet" href="css/site.css">
 <style>
 .wrap{max-width:560px}
@@ -75,6 +75,73 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 .card .two{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:0 10px}
 .note{background:var(--hl);padding:10px 12px;font-size:13.5px;margin:10px 0}
 .sched td,.sched th{font-size:13px}
+
+/* ───── 키치 테마: 학생 화면(홈·풀이·결과)에만. 관리 화면은 위 기본 모양 그대로 ───── */
+body.k{--cream:#FFF5E8;--kink:#2A1E3B;--pink:#FF5C9E;--pink2:#FFC6DD;--lemon:#FFE14F;--lemon2:#FFF3B0;--mint:#4FD8AE;--mint2:#C9F5E6;--sky:#6EC3FF;--sky2:#D3ECFF;--lilac2:#E7DEFF;--mute:#7C6F8A;
+  background:var(--cream);color:var(--kink);background-image:radial-gradient(#FFCFE2 1.6px,transparent 1.8px);background-size:20px 20px}
+body.k .j,body.k h1.big1,body.k .wk .n,body.k .top,body.k .count,body.k .pop,body.k .kp b,body.k .fb h3,body.k #allok,body.k .acts button,body.k .ctabs button,body.k .stk{font-family:Jua,Pretendard,sans-serif;font-weight:400;letter-spacing:0}
+body.k .rh{background:var(--pink);border:3px solid var(--kink);border-radius:18px;box-shadow:4px 4px 0 var(--kink);padding:8px 14px;margin-top:12px;color:#fff;font-weight:800}
+body.k .rh span{color:#fff}
+body.k h1.big1{font-size:40px;line-height:1.1;color:#fff;text-shadow:3px 3px 0 var(--kink),-1.5px -1.5px 0 var(--kink),1.5px -1.5px 0 var(--kink),-1.5px 1.5px 0 var(--kink);margin:22px 0 10px}
+body.k h1.big1 em{font-style:normal;color:var(--lemon)}
+body.k .lead{color:var(--kink);font-weight:600}
+body.k .cheer{display:block;background:#fff;border:3px solid var(--kink);border-radius:18px;box-shadow:4px 4px 0 var(--kink);padding:10px 14px;margin:0 0 14px;font-size:14.5px;font-weight:700;line-height:1.55}
+body.k .cheer b{color:#D7246F}
+body.k .stk{display:inline-block;font-size:14px;padding:3px 11px;border:2.5px solid var(--kink);border-radius:999px;background:var(--lemon);box-shadow:2px 2px 0 var(--kink);transform:rotate(-3deg)}
+body.k #who{background:var(--mint2);border:2.5px solid var(--kink);border-radius:14px;padding:8px 12px;font-weight:700;color:var(--kink)}
+body.k #who.err{background:var(--pink2)}
+body.k .ctabs{border:0;gap:8px}
+body.k .ctabs button{border:2.5px solid var(--kink);border-radius:16px;background:#fff;box-shadow:3px 3px 0 var(--kink);font-size:16px}
+body.k .ctabs button[aria-pressed=true]{background:var(--pink);color:#fff}
+body.k .weeks{border:0;display:grid;gap:10px;margin-top:14px}
+body.k .wk{background:#fff;border:3px solid var(--kink);border-radius:18px;box-shadow:4px 4px 0 var(--kink);padding:10px 12px;transition:transform .06s,box-shadow .06s}
+body.k .wk:hover:not(:disabled){background:var(--lemon2)}
+body.k .wk:active:not(:disabled){transform:translate(4px,4px);box-shadow:0 0 0 var(--kink)}
+body.k .wk .n{width:46px;height:46px;border-radius:50%;background:var(--pink);color:#fff;border:2.5px solid var(--kink);display:grid;place-items:center;font-size:17px}
+body.k .wk:nth-child(4n+2) .n{background:var(--sky)} body.k .wk:nth-child(4n+3) .n{background:var(--mint);color:var(--kink)} body.k .wk:nth-child(4n+4) .n{background:var(--lemon);color:var(--kink)}
+body.k .wk .t{color:var(--kink)} body.k .wk .c{color:var(--mute)}
+body.k .wk .b{color:#D7246F}
+body.k .wk:disabled{background:transparent;border-style:dashed;border-color:#CDC3D6;box-shadow:none}
+body.k .wk:disabled .n{background:#fff;color:#B8AEC2;border-color:#CDC3D6}
+body.k .how{color:var(--mute);font-weight:600}
+body.k .top{font-size:20px;align-items:center}
+body.k .top b{font-size:26px;color:#D7246F}
+body.k .top .cb{background:var(--lemon);border:2.5px solid var(--kink);border-radius:999px;padding:0 10px;transform:rotate(-4deg);box-shadow:2px 2px 0 var(--kink);color:var(--kink)}
+body.k .top .cb:empty{display:none}
+body.k .tbar{height:22px;border:3px solid var(--kink);border-radius:999px;background:#fff;box-shadow:3px 3px 0 var(--kink)}
+body.k .tbar div{background:var(--mint);border-right:3px solid var(--kink)}
+body.k .qc{border:3px solid var(--kink);border-radius:24px;box-shadow:6px 6px 0 var(--kink);padding:18px 16px;position:relative;margin-top:22px}
+body.k .qtag{position:absolute;top:-16px;left:14px;font-family:Jua,sans-serif;font-size:14px;padding:3px 11px;border:2.5px solid var(--kink);border-radius:999px;background:var(--lemon);box-shadow:2px 2px 0 var(--kink);color:var(--kink);transform:rotate(-3deg)}
+body.k .qtag:empty{display:none}
+body.k .qx{background:var(--lemon2);border-radius:14px;border:2px dashed var(--kink)}
+body.k .qi{color:var(--mute);font-weight:700}
+body.k .chunks{gap:8px}
+body.k .chunks button{border:2.5px solid var(--kink);border-radius:14px;box-shadow:3px 3px 0 var(--kink);font-weight:700;transition:transform .06s,box-shadow .06s}
+body.k .chunks button:hover:not(:disabled){background:var(--sky2)}
+body.k .chunks button:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--kink)}
+body.k .chunks button.ans{background:var(--mint);border-color:var(--kink);color:var(--kink)}
+body.k .chunks button.bad{background:var(--pink2)}
+body.k #allok{border:3px solid var(--kink);border-radius:18px;background:var(--lemon);color:var(--kink);box-shadow:4px 4px 0 var(--kink);font-size:21px}
+body.k #allok.ans{background:var(--mint);border-color:var(--kink)}
+body.k .fb{border:3px solid var(--kink);border-radius:20px;box-shadow:4px 4px 0 var(--kink);background:var(--pink2)}
+body.k .fb.ok{background:var(--mint2);border-color:var(--kink)}
+body.k .fb h3{font-size:22px}
+body.k .fb .ok2{display:block;font-size:13.5px;font-weight:700;color:#7A3DD6;margin:2px 0 6px}
+body.k .fb button,body.k .acts button{border:3px solid var(--kink);border-radius:16px;background:var(--pink);color:#fff;box-shadow:4px 4px 0 var(--kink);font-size:19px;min-height:52px}
+body.k .acts button.sub{background:#fff;color:var(--kink)}
+body.k .count{color:var(--lemon);text-shadow:6px 6px 0 var(--pink),-2px -2px 0 var(--kink),2px -2px 0 var(--kink),-2px 2px 0 var(--kink),2px 2px 0 var(--kink);font-size:140px}
+body.k .pop{color:#fff;font-size:48px;text-shadow:3px 3px 0 var(--kink),-2px -2px 0 var(--kink),2px -2px 0 var(--kink),-2px 2px 0 var(--kink)}
+body.k .kp div{border:3px solid var(--kink);border-radius:18px;box-shadow:4px 4px 0 var(--kink);background:#fff;padding:8px 10px;color:var(--mute);font-weight:700}
+body.k .kp div:nth-child(1){background:var(--pink2)} body.k .kp div:nth-child(2){background:var(--sky2)} body.k .kp div:nth-child(3){background:var(--lemon2)}
+body.k .kp b{color:var(--kink);font-size:34px}
+body.k #wl h2{font-family:Jua,sans-serif;font-weight:400;font-size:22px;margin:22px 0 6px}
+body.k .wi{background:#fff;border:2.5px solid var(--kink);border-radius:16px;padding:10px 12px;margin-top:10px;box-shadow:3px 3px 0 var(--kink)}
+body.k .wi .a{color:#D7246F}
+body.k .wi .s u{background:var(--pink);border-radius:6px;padding:0 4px}
+body.k .wi .m{display:block;font-size:13px;font-weight:700;margin-top:4px;color:var(--kink)}
+body.k .wi .m i{font-style:normal;background:var(--lemon);border-radius:6px;padding:0 4px}
+body.k .wi .e{color:#7A3DD6;background:var(--lilac2);border-radius:10px;padding:6px 10px;margin-top:6px}
+body.k .msg.ok{color:#127a5a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -83,8 +150,9 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 <header class="rh"><span>손민경 국어</span><span id="rhR">문학 선지 함정 찾기</span></header>
 
 <section id="home">
-<h1 class="big1">선지 속<br>틀린 부분 짚기</h1>
-<p class="lead">선지 하나에 15초. 틀린 조각을 누르고, 틀린 데가 없으면 ‘모두 맞음’. 학교 시험 함정처럼 한 조각만 살짝 틀립니다.</p>
+<h1 class="big1">선지 속<br><em>함정</em> 찾기!</h1>
+<p class="lead">선지 하나에 15초. 틀린 조각을 누르고, 틀린 데가 없으면 ‘모두 맞음’. 학교 시험 함정처럼 한 조각만 살짝 틀려요.</p>
+<p class="cheer">많이 틀려도 괜찮아요. <b>지금 알아 가면 돼요.</b><br>틀린 선지는 꼭 다시 보기 — <b>어디서 낚였는지!</b></p>
 <div class="nick" id="nickBox"><label for="nick">이름</label><input id="nick" maxlength="12" placeholder="이름 또는 별명" autocomplete="nickname"></div>
 <p class="msg" id="who" hidden></p>
 <div class="ctabs" role="group" aria-label="반 고르기"><button data-c="S">상산고<br>문학반</button><button data-c="T">독서+문학<br>목요일반</button><button data-c="U">독서+문학<br>토요일반</button></div>
@@ -108,10 +176,10 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 <h1 class="big1" id="rh"></h1>
 <p class="lead" id="rsub"></p>
 <div class="kp"><div><b id="rs">0</b>점수</div><div><b id="rc">0/10</b>정답</div><div><b id="rb">0</b>내 최고 점수</div></div>
+<p class="cheer" id="cheer"></p>
 <div id="wl"></div>
 <p class="msg" id="saved" role="status"></p>
-<div class="acts"><button id="again">같은 주차 다시</button><button class="sub" id="home2">다른 주차</button><button class="sub w" id="copy">결과 복사해서 선생님께 보내기</button></div>
-<p class="msg ok" id="copied" role="status"></p>
+<div class="acts"><button id="again">같은 주차 다시</button><button class="sub" id="home2">다른 주차</button></div>
 </section>
 
 <section id="admin" hidden>
@@ -186,7 +254,7 @@ async function whoAmI() {
   if (!TOKEN) return;
   try {
     const db = await store(); ME = await db.getStudent(TOKEN);
-    if (!ME) { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '링크를 확인하지 못했어요. 기록이 남지 않으니 선생님께 말씀해 주세요.'; return; }
+    if (!ME) { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '링크를 확인하지 못했어요. 풀 수는 있지만 기록은 쌓이지 않아요.'; return; }
     const g = ME.groups || [];
     ALLOWED = [...(g.includes('상산') ? ['S'] : []), ...(g.includes('연합') ? ['T', 'U'] : [])];
     if (ALLOWED.length && !ALLOWED.includes(cls)) { cls = ALLOWED[0]; ls.set('cls', cls); }
@@ -194,12 +262,12 @@ async function whoAmI() {
     if (ALLOWED.length === 1) document.querySelector('.ctabs').hidden = true;
     else if (ALLOWED.length > 1) document.querySelector('.ctabs').style.gridTemplateColumns = `repeat(${ALLOWED.length},1fr)`;
     $('nickBox').hidden = true; $('who').hidden = false; $('who').className = 'msg ok';
-    $('who').textContent = '내 링크로 들어왔어요. 푼 기록이 선생님과 학부모님 리포트에 남습니다.';
+    $('who').textContent = '내 링크로 들어왔어요. 내 기록이 주차마다 쌓여요!';
     const done = {};
     for (const r of await db.listReceipts(TOKEN)) { const x = litFromReceipt(r); if (x) { const k = `${x.cls}:${x.week - 1}`; done[k] = Math.max(done[k] || 0, x.score); } }
     for (const [k, v] of Object.entries(done)) { const key = 'best:' + k; if (v > ls.get(key, 0)) ls.set(key, v); }
     drawWeeks();
-  } catch { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '인터넷 연결이 불안정해요. 푼 기록이 남지 않을 수 있어요.'; }
+  } catch { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '인터넷 연결이 불안정해요. 기록이 쌓이지 않을 수 있어요.'; }
 }
 
 // ---------- 학생 화면
@@ -250,36 +318,32 @@ function answer(v) {
   if (q.a < 0) $('allok').classList.add('ans'); else if (bs[q.a]) bs[q.a].classList.add('ans');
   if (v !== null && v !== q.a && v >= 0 && bs[v]) bs[v].classList.add('bad');
   if (ok) { combo++; right++; const g = 100 + Math.round(left / LIM * 100) + (combo >= 3 ? 50 : 0); score += g; pop('+' + g); $('score').textContent = score; $('combo').textContent = combo >= 2 ? combo + '연속!' : ''; $('fbh').textContent = '정답!'; $('fb').className = 'fb ok'; }
-  else { combo = 0; $('combo').textContent = ''; wrong.push(q); $('fbh').textContent = (v === null ? '시간 초과! ' : '아쉬워요! ') + '정답은 ' + (q.a < 0 ? '모두 맞음' : `‘${q.p[q.a]}’`); $('fb').className = 'fb'; }
-  $('fbp').textContent = q.e || ''; $('fb').hidden = false; $('next').focus({ preventScroll: true });
+  else { combo = 0; $('combo').textContent = ''; wrong.push({ ...q, mine: v }); $('fbh').textContent = (v === null ? '시간 초과! ' : '낚였다! ') + '정답은 ' + (q.a < 0 ? '모두 맞음' : `‘${q.p[q.a]}’`); $('fb').className = 'fb'; }
+  $('fbp').innerHTML = (ok ? '' : `<span class="ok2">괜찮아요, 여기서 알아 가면 돼요. 이 함정은 다음엔 안 낚이기!</span>`) + esc(q.e || ''); $('fb').hidden = false; $('next').focus({ preventScroll: true });
 }
 function next() { i++; if (i < qs.length) ask(); else finish(); }
 function finish() {
   const key = `best:${cls}:${cur}`, best = Math.max(ls.get(key, 0), score); ls.set(key, best);
   show('res');
-  $('rh').textContent = right === qs.length ? '함정 하나도 안 걸렸어요!' : right >= qs.length * 0.8 ? '거의 다 왔어요!' : right >= qs.length * 0.5 ? '반은 넘었어요. 한 번 더!' : '틀린 선지부터 다시 보자';
+  $('rh').innerHTML = right === qs.length ? '함정 하나도<br><em>안 걸렸다!</em>' : right >= qs.length * 0.8 ? '거의 다<br><em>왔어요!</em>' : right >= qs.length * 0.5 ? '반은 넘었다,<br><em>한 번 더!</em>' : '많이 틀려도<br><em>괜찮아요!</em>';
+  $('cheer').innerHTML = right === qs.length ? '완벽해요! 그래도 해설은 한 번씩 읽고 가요. <b>왜 맞았는지</b> 말할 수 있으면 진짜 내 것.'
+    : `틀린 ${wrong.length}개는 <b>지금 알아 가면 되는 것</b>이에요.<br>아래에서 꼭 다시 보기 — <b>어디서 낚였는지</b> 찾아내면 다음엔 안 낚여요.`;
   $('rsub').textContent = `${CLASSES[cls].name} · ${cur + 1}주 ${WEEKS[CLASSES[cls].bank][cur][0]}`;
   $('rs').textContent = score; $('rc').textContent = `${right}/${qs.length}`; $('rb').textContent = best;
-  $('wl').innerHTML = wrong.length ? `<h2 style="margin-top:18px">틀린 선지 ${wrong.length}개</h2>` + wrong.map(q => `<div class="wi"><span class="a">${esc(q.w)}${q.a < 0 ? ' · 정답: 모두 맞음' : ''}</span><span class="s">${q.p.map((c, k) => k === q.a ? `<u>${esc(c)}</u>` : esc(c)).join(' ')}</span><span class="e">${esc(q.e)}</span></div>`).join('') : '';
-  $('copied').textContent = '';
+  const mineTxt = q => (q.mine == null ? '시간 초과' : q.mine < 0 ? '‘모두 맞음’을 골랐어요' : `‘${q.p[q.mine]}’ 조각을 골랐어요`);
+  $('wl').innerHTML = wrong.length ? `<h2 style="margin-top:18px">어디서 낚였을까? ${wrong.length}개 다시 보기</h2>` + wrong.map(q => `<div class="wi"><span class="a">${esc(q.w)}${q.a < 0 ? ' · 정답: 모두 맞음' : ''}</span><span class="s">${q.p.map((c, k) => k === q.a ? `<u>${esc(c)}</u>` : esc(c)).join(' ')}</span><span class="m">내가 낚인 곳: <i>${esc(mineTxt(q))}</i></span><span class="e">${esc(q.e)}</span></div>`).join('') : '';
   $('saved').textContent = ''; $('saved').className = 'msg';
   if (TOKEN && ME && !preview()) {
-    $('saved').textContent = '기록 저장 중…';
     saveLit(TOKEN, cls, cur + 1, right, qs.length, score, wrong.map(q => q.w || '개념어'))
-      .then(() => { $('saved').className = 'msg ok'; $('saved').textContent = '✓ 기록이 저장됐어요. 선생님과 학부모님 리포트에서 볼 수 있어요.'; $('copy').hidden = true; })
-      .catch(() => { $('saved').className = 'msg err'; $('saved').textContent = '기록을 저장하지 못했어요. 아래 버튼으로 결과를 복사해 선생님께 보내 주세요.'; $('copy').hidden = false; });
-  } else if (!preview()) { $('saved').textContent = '이름 없이 들어와서 기록이 남지 않아요. 리포트 링크의 ‘개념어 앱’ 버튼으로 들어오면 자동으로 기록됩니다.'; }
-}
-function copy() {
-  const nm = $('nick').value.trim() || '이름 없음';
-  const txt = `[문학 선지 함정 찾기] ${nm}\n${CLASSES[cls].name} ${cur + 1}주\n정답 ${right}/${qs.length} · ${score}점\n` + (wrong.length ? '틀린 선지:\n' + wrong.map(q => '- ' + q.w + ': ' + q.p.join(' ')).join('\n') : '전부 정답');
-  navigator.clipboard.writeText(txt).then(() => { $('copied').textContent = '복사했어요. 카톡에 붙여 넣어 보내 주세요.'; }).catch(() => { $('copied').textContent = '복사가 막혀 있어요. 화면을 캡처해서 보내 주세요.'; });
+      .then(() => { $('saved').className = 'msg ok'; $('saved').textContent = '✓ 내 기록에 쌓였어요.'; })
+      .catch(() => { $('saved').className = 'msg err'; $('saved').textContent = '인터넷이 불안정해 이번 판 기록을 쌓지 못했어요. 한 번 더 풀어 보면 다시 쌓여요.'; });
+  } else if (!preview()) { $('saved').textContent = '내 리포트 링크의 ‘개념어 앱’ 버튼으로 들어오면 내 기록이 주차마다 쌓여요.'; }
 }
 document.querySelector('.ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; cls = b.dataset.c; ls.set('cls', cls); drawWeeks(); };
 $('weeks').onclick = e => { const b = e.target.closest('.wk'); if (b && !b.disabled) start(+b.dataset.k); };
 $('chunks').onclick = e => { const b = e.target.closest('button'); if (b) answer(+b.dataset.k); };
 $('allok').onclick = () => answer(-1); $('next').onclick = next;
-$('again').onclick = () => start(cur); $('home2').onclick = () => { drawWeeks(); show('home'); }; $('copy').onclick = copy;
+$('again').onclick = () => start(cur); $('home2').onclick = () => { drawWeeks(); show('home'); };
 $('nick').value = ls.get('nick', ''); $('nick').oninput = () => ls.set('nick', $('nick').value);
 addEventListener('keydown', e => {
   if ($('play').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -365,7 +429,7 @@ $('login').onclick = async () => {
 };
 $('logout').onclick = async () => { if (!demo) { const { auth, a } = await fb(); await auth.signOut(a); } location.hash = ''; route(); };
 
-function route() { if (location.hash === '#admin') openAdmin(); else { drawWeeks(); show('home'); } }
+function route() { const adm = location.hash === '#admin'; document.body.classList.toggle('k', !adm); if (adm) openAdmin(); else { drawWeeks(); show('home'); } }
 addEventListener('hashchange', route);
 route(); whoAmI();
 }
