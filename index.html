@@ -74,6 +74,7 @@
   <div class="rh"><span>손민경 국어</span><span>학습 리포트</span></div>
   <div id="demoNote" class="demo" hidden>체험 모드 화면입니다. <a href="admin.html">관리 페이지</a>에서 시험·명단을 넣고 채점하면 여기서 볼 수 있습니다.</div>
 
+  <a id="litGo" class="quizgo" hidden><b>문학 개념어 앱 · 선지 함정 찾기</b><span>이번 주 개념어를 풀면 선생님·학부모님 리포트에 기록돼요 →</span></a>
   <a id="quizGo" class="quizgo" hidden><b>모닝크루 · 오늘의 퀴즈</b><span>읽기 자료를 읽었다면 OX 퀴즈로 출석 체크 →</span></a>
 
   <section id="upBox" class="up" hidden>
@@ -109,6 +110,8 @@
 
 <script type="module">
 import { store, isDemo } from './js/store.js';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
+import { litFromReceipt } from './js/store.js';
 import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions, roundLabel, MOCK_AREAS, AREA_NAME } from './js/core.js';
 import { readOMR } from './js/omr-reader.js';
 import { Q, MAX_Q, sheetsFor } from './js/omr-layout.js';
@@ -220,14 +223,15 @@ async function initUpload() {
   const db = await store();
   const me = await db.getStudent(token).catch(() => null);
   if (!me) return;
+  if (me.groups.includes('상산') || me.groups.includes('연합')) { const q = $('litGo'); q.href = 'lit.html' + location.hash; q.hidden = false; }
   if (me.groups.includes('모닝')) { const q = $('quizGo'); q.href = 'quiz.html' + location.search + location.hash; q.hidden = false; }
   const LBL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
   const tests = (await Promise.all(me.groups.map(g => db.listOpen(g).then(ts => ts.map(t => ({ ...t, group: g, label: `${LBL[g]} ${t.title}` }))).catch(() => [])))).flat();
-  if (!tests.length) return;
-  // 낸 기록은 서버(내 링크 아래)에 남는다. 다른 기기에서 열어도 '제출 완료'가 보인다.
+  // 낸 기록은 서버(내 링크 아래)에 남는다. 다른 기기에서 열어도 '제출 완료'가 보인다. (개념어 앱 기록도 여기에 있다)
   let receipts = {};
   try { for (const r of await db.listReceipts(token)) receipts[r.testId] = r; } catch {}
   RECEIPTS = receipts; if (LAST_REP) render(LAST_REP);
+  if (!tests.length) return;
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const isLate = (t, iso) => t.due && iso && new Date(iso) > new Date(t.due);
   const fill = keep => {
@@ -495,6 +499,7 @@ function render(r) {
     parts.push(`<section class="sec">${head('상산고 문학반 · 과제')}
       <div class="kv"><div><div class="l">최근 과제</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div><div><div class="l">누적 ${s.tests.length}회 평균 정답률</div><div class="big">${avgPct(s.tests) ?? '-'}<span style="font-size:16px">${avgPct(s.tests) == null ? '' : '%'}</span></div></div></div>
       ${attGrid(s.grid, s.per, s.weeksN, '과제 제출')}
+      ${litBlock(['S'])}
       ${chart(s.tests)}
       ${rounds(s.tests, '회차')}
       <h3 style="font-size:15px;margin:16px 0 4px">문학 유형별 정답률</h3>${bars(s.types, 'type', new Set(s.clinic.map(c => c.type))) || '<p class="muted">유형 자료가 쌓이면 보입니다.</p>'}
@@ -506,6 +511,7 @@ function render(r) {
     parts.push(`<section class="sec">${head('독서+문학반 · 데일리 모의고사')}
       <div class="kv"><div><div class="l">최근 회차</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div><div><div class="l">누적 ${u.tests.length}회 평균 정답률</div><div class="big">${avgPct(u.tests) ?? '-'}<span style="font-size:16px">${avgPct(u.tests) == null ? '' : '%'}</span></div></div></div>
       ${attGrid(u.grid, u.per, u.weeksN, '과제 제출')}
+      ${litBlock((r.classes || []).includes('연합 토반') ? ['U', 'T'] : ['T', 'U'])}
       ${chart(u.tests)}
       ${rounds(u.tests, '회차')}
       <h3 style="font-size:15px;margin:16px 0 4px">난도별 정답률</h3>${bars(u.byDiff.filter(d => d.tried), 'diff')}
@@ -575,6 +581,29 @@ function spicySections(r, head) {
       ${sp.clinic.items.length ? `<details class="more" style="margin-top:6px"><summary>클리닉 대상 문항 보기</summary><div class="wl">${sp.clinic.items.map(i => `<span>${esc(i.test)} <b>${i.n}번</b>${i.type ? ` · ${esc(i.type)}` : ''}</span>`).join('')}</div></details>` : ''}
     </div></section>`);
   return out;
+}
+
+// ------------------------------------------------ 문학 개념어 앱 기록(학생 링크로 푼 판)
+function litBlock(order) {
+  const all = Object.values(RECEIPTS).map(litFromReceipt).filter(Boolean).filter(x => order.includes(x.cls));
+  const cls = all.length ? all[all.length - 1].cls : order[0];
+  const C = LIT_CLASSES[cls], W = LIT_WEEKS[C.bank], now = new Date();
+  let opened = 0, doneW = 0;
+  const cells = W.map((w, k) => {
+    const mine = all.filter(x => x.week === k + 1), open = now >= new Date(C.open[k]);
+    if (open) opened++;
+    if (mine.length) {
+      doneW++;
+      const best = mine.reduce((a, x) => (x.right / (x.total || 1) > a.right / (a.total || 1) ? x : a));
+      return `<div class="done" title="${esc(w[0])} · ${mine.length}번 풂"><b>${k + 1}주</b>${best.right}/${best.total}${mine.length > 1 ? `<br><span style="font-size:10.5px">${mine.length}번</span>` : ''}</div>`;
+    }
+    return `<div class="${open ? 'miss' : 'todo'}" title="${esc(w[0])}"><b>${k + 1}주</b>${open ? '✗' : ''}</div>`;
+  });
+  const last = all.slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).pop();
+  const avg = all.length ? Math.round(all.reduce((a, x) => a + x.right / (x.total || 1), 0) / all.length * 100) : null;
+  return `<h3 style="font-size:15px;margin:16px 0 0">문학 개념어 앱 <span class="muted" style="font-weight:400">· 선지 함정 찾기 · ${doneW}/${opened}주 완료</span></h3>
+    <div class="att" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cells.join('')}</div>
+    <p class="attkey">칸 = 그 주에 푼 최고 기록(맞힌 수/문항 수) · ✗ 열렸는데 아직 안 풂 · 빈칸 아직 안 열림${all.length ? ` · 지금까지 ${all.length}번 풂, 평균 정답 ${avg}%${last ? `, 최근 ${esc(String(last.at).slice(5, 10).replace('-', '/'))}` : ''}` : ''}</p>`;
 }
 </script>
 </body>

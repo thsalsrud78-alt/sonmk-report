@@ -43,6 +43,7 @@ function demoStore() {
     async getKey(token, testId) { if (!get('receipts', {})[`${token}__${testId}`]) return null; return get('keys', {})[`${token}__${testId}`] || null; },
     async saveKeys(list) { const a = get('keys', {}); for (const x of list) a[`${x.token}__${x.testId}`] = x.data; put('keys', a); },
     async deleteReceipt(token, testId) { const r = get('receipts', {}); delete r[`${token}__${testId}`]; put('receipts', r); },
+    async saveLitReceipt(token, id, answers) { if (!get('pubStudents', {})[token]) throw new Error('no student'); const r = get('receipts', {}); r[`${token}__${id}`] = { testId: id, answers, at: new Date().toISOString() }; put('receipts', r); },
     async listSubmissions() { return Object.entries(get('subs', {})).map(([id, v]) => ({ id, ...v })); },
     async deleteSubmissions(ids) { const a = get('subs', {}); ids.forEach(i => delete a[i]); put('subs', a); },
     async saveReports(list) { const a = get('reports', {}); for (const { id, data, old } of list) { if (old && old !== id) delete a[old]; a[id] = data; } put('reports', a); },
@@ -141,6 +142,7 @@ async function fireStore() {
     async getKey(token, testId) { const s = await fs.getDoc(fs.doc(db, 'students', token, 'keys', testId)); return s.exists() ? s.data() : null; },
     saveKeys: list => chunks(list.map(x => b => b.set(fs.doc(db, 'students', x.token, 'keys', x.testId), x.data))),
     deleteReceipt: (token, testId) => fs.deleteDoc(fs.doc(db, 'students', token, 'receipts', testId)),
+    saveLitReceipt: (token, id, answers) => fs.setDoc(fs.doc(db, 'students', token, 'receipts', id), { testId: id, answers, at: fs.serverTimestamp() }),
     async listSubmissions() {
       return (await fs.getDocs(col('submissions'))).docs.map(x => { const v = x.data(); return { id: x.id, ...v, at: v.at?.toDate ? v.at.toDate().toISOString() : v.at }; });
     },
@@ -255,4 +257,21 @@ export function crewClock() {
   const q = new URLSearchParams(location.search);
   if (isDemo && q.get('date')) return new Date(`${q.get('date')}T${q.get('time') || '07:00'}:00+09:00`);
   return new Date();
+}
+
+// ------------------------------------------------ 문학 개념어 앱(lit.html) 기록
+// 학생 링크(토큰)로 들어온 학생의 한 판 기록을 '영수증' 자리에 남긴다(따로 설정할 규칙 없이 동작).
+// 문서 이름 lit_S3_xxxx (반 S·T·U + 주차 + 시각), answers = [맞힌 수, 문항 수, 점수, 틀린 선지 작품명…]
+export const LIT_PREFIX = 'lit_';
+export function litFromReceipt(r) {
+  const m = /^lit_([STU])(\d+)_/.exec(r.testId || ''); if (!m) return null;
+  const a = r.answers || [];
+  return { id: r.testId, cls: m[1], week: +m[2], right: +a[0] || 0, total: +a[1] || 0, score: +a[2] || 0, wrong: a.slice(3).map(String), at: r.at || '' };
+}
+export async function saveLit(token, cls, week, right, total, score, wrong) {
+  const id = `${LIT_PREFIX}${cls}${week}_${Date.now().toString(36)}`;
+  const answers = [right, total, score, ...wrong.slice(0, 20).map(x => String(x).slice(0, 60))];
+  const db = await store();
+  if (db.saveLitReceipt) return db.saveLitReceipt(token, id, answers);
+  throw new Error('저장할 수 없음');
 }

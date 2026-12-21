@@ -198,6 +198,12 @@
       <div class="grid2"><div><label for="aGroup">반</label><select id="aGroup"></select></div><div><label>&nbsp;</label><button class="sub" id="aCopy">표 복사</button></div></div>
       <p class="muted">주차 칸: 낸 회차/그 주 회차, 아래는 1회부터 차례로 — ✓ 제출 · <span class="or">늦</span> 마감 뒤 · <span class="or">✗</span> 미제출 · ○ 사진 제출(채점 대기) · – 수업 요일 아님 · · 아직 등록 안 한 회차</p>
       <div class="scroll"><table id="aTable"><thead></thead><tbody></tbody></table></div>
+      <div id="aLitBox" hidden>
+        <h2>문학 개념어 앱 (선지 함정 찾기)</h2>
+        <p class="muted">학생이 자기 리포트 링크의 ‘개념어 앱’으로 들어와 푼 기록입니다. 칸 = 그 주 최고 기록(맞힌 수/문항 수) · 푼 횟수. <span class="or">✗</span> 열렸는데 안 풂 · · 아직 안 열림. 학부모 리포트에도 같은 내용이 바로 보입니다.</p>
+        <div class="row" style="margin-top:0"><button class="sub" id="aLitLoad">기록 새로 불러오기</button><button class="sub" id="aLitCopy">표 복사</button><span class="muted" id="aLitMsg"></span></div>
+        <div class="scroll"><table id="aLit"><thead></thead><tbody></tbody></table></div>
+      </div>
     </section>
 
     <!-- 모닝크루 OX 퀴즈 게임 -->
@@ -297,6 +303,8 @@
 import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
 import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
+import { litFromReceipt } from './js/store.js';
 import { CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
@@ -1014,6 +1022,8 @@ function initAtt() {
   $('aGroup').innerHTML = GROUPS.map(g => `<option value="${g.id}">${esc(GROUP_LABEL[g.id])}</option>`).join('');
   $('aGroup').onchange = renderAtt;
   $('aCopy').onclick = () => copy(attRows().text);
+  $('aLitLoad').onclick = () => renderLit(true);
+  $('aLitCopy').onclick = () => copy([...$('aLit').querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.innerText.replace(/\s+/g, ' ').trim()).join('\t')).join('\n'));
 }
 function attRows() {
   const g = $('aGroup').value, per = perWeekOf(g, S.settings);
@@ -1040,6 +1050,36 @@ function renderAtt() {
   $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${g === '매운' ? '모의 + 주간지 5일' : `${per}${g === '모닝' ? '일' : '회'}`})</span></th>`).join('')}<th>${g === '매운' ? '주간지 전체' : '전체'}</th></tr>`;
   $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${g === '모닝' && r.s.morningDays ? ` <span class="muted">${esc(r.s.morningDays)}</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${g === '매운' ? '주간지 ' : ''}${x.got}/${x.due}</b><div class="mk">${x.x.cells.map(c => `${g === '매운' && +c.round === 1 ? '<span class="muted">모의</span>' : ''}<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${esc(roundName(g, x.w, c.round))}">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>${g === '매운' && +c.round === 1 ? '<span class="muted"> | </span>' : ''}`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td></tr>`).join('')
     || `<tr><td colspan="3" class="muted">이 반 학생이나 시험이 아직 없습니다.</td></tr>`;
+  $('aLitBox').hidden = !['상산', '연합'].includes(g);
+  if (!$('aLitBox').hidden) renderLit();
+}
+// 문학 개념어 앱 기록: 학생마다 영수증 자리의 lit_ 기록을 읽는다
+let litCache = {};
+const LIT_CLS = s => (s.classes.includes('상산고반') ? 'S' : s.classes.includes('연합 토반') ? 'U' : 'T');
+async function loadLit(students) {
+  $('aLitMsg').textContent = '불러오는 중…';
+  await Promise.all(students.map(async s => { try { litCache[s.token] = (await S.db.listReceipts(s.token)).map(litFromReceipt).filter(Boolean); } catch { litCache[s.token] = litCache[s.token] || []; } }));
+  $('aLitMsg').textContent = `${new Date().toTimeString().slice(0, 5)} 기준`;
+}
+async function renderLit(force) {
+  const g = $('aGroup').value, kids = S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === g));
+  if (force || kids.some(s => !litCache[s.token])) await loadLit(kids);
+  const now = new Date(), cls0 = g === '상산' ? 'S' : 'T';
+  const weeks = LIT_WEEKS[LIT_CLASSES[cls0].bank];
+  $('aLit').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map((w, k) => `<th title="${esc(w[0])}">${k + 1}주</th>`).join('')}<th>완료</th></tr>`;
+  $('aLit').querySelector('tbody').innerHTML = kids.map(s => {
+    const C = LIT_CLASSES[LIT_CLS(s)], recs = (litCache[s.token] || []).filter(x => (g === '상산' ? x.cls === 'S' : x.cls !== 'S'));
+    let done = 0, opened = 0;
+    const cells = weeks.map((w, k) => {
+      const mine = recs.filter(x => x.week === k + 1), open = now >= new Date(C.open[k]);
+      if (open) opened++;
+      if (!mine.length) return `<td class="${open ? 'hlc' : 'muted'}">${open ? '<span class="or">✗</span>' : '·'}</td>`;
+      done++;
+      const best = mine.reduce((a, x) => (x.right / (x.total || 1) > a.right / (a.total || 1) ? x : a));
+      return `<td><b>${best.right}/${best.total}</b> <span class="muted">${mine.length}번</span></td>`;
+    });
+    return `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td>${cells.join('')}<td><b>${done}/${opened}</b></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">이 반 학생이 없습니다.</td></tr>';
 }
 
 // ------------------------------------------------ OMR 인쇄

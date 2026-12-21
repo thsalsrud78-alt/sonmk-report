@@ -85,7 +85,8 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 <section id="home">
 <h1 class="big1">선지 속<br>틀린 부분 짚기</h1>
 <p class="lead">선지 하나에 15초. 틀린 조각을 누르고, 틀린 데가 없으면 ‘모두 맞음’. 학교 시험 함정처럼 한 조각만 살짝 틀립니다.</p>
-<div class="nick"><label for="nick">이름</label><input id="nick" maxlength="12" placeholder="이름 또는 별명" autocomplete="nickname"></div>
+<div class="nick" id="nickBox"><label for="nick">이름</label><input id="nick" maxlength="12" placeholder="이름 또는 별명" autocomplete="nickname"></div>
+<p class="msg" id="who" hidden></p>
 <div class="ctabs" role="group" aria-label="반 고르기"><button data-c="S">상산고<br>문학반</button><button data-c="T">독서+문학<br>목요일반</button><button data-c="U">독서+문학<br>토요일반</button></div>
 <div class="weeks" id="weeks"></div>
 <p class="how">주차는 그 주 수업이 시작될 때 열립니다. 키보드: 숫자 1~5로 조각, 0으로 모두 맞음, Enter로 다음.</p>
@@ -108,6 +109,7 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 <p class="lead" id="rsub"></p>
 <div class="kp"><div><b id="rs">0</b>점수</div><div><b id="rc">0/10</b>정답</div><div><b id="rb">0</b>내 최고 점수</div></div>
 <div id="wl"></div>
+<p class="msg" id="saved" role="status"></p>
 <div class="acts"><button id="again">같은 주차 다시</button><button class="sub" id="home2">다른 주차</button><button class="sub w" id="copy">결과 복사해서 선생님께 보내기</button></div>
 <p class="msg ok" id="copied" role="status"></p>
 </section>
@@ -139,6 +141,7 @@ h1.big1{font-size:32px;line-height:1.15;margin:20px 0 6px;font-weight:900}
 <script type="module">
 import { FIREBASE, TEACHER_HASH } from './js/config.js';
 import { CLASSES, WEEKS, defaultItems, conceptsOf } from './js/lit-data.js';
+import { store, saveLit, litFromReceipt } from './js/store.js';
 {
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -174,6 +177,29 @@ async function teacherOk(u) {
   if (!TEACHER_HASH) return true;
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase()));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === TEACHER_HASH;
+}
+
+// ---------- 학생 링크로 들어왔을 때: 기록을 선생님·학부모 리포트에 남긴다
+const TOKEN = ((location.hash.match(/^#s-([a-z0-9-]+)$/) || [])[1] || '').split('-').pop();
+let ME = null, ALLOWED = null;   // ALLOWED: 이 학생이 고를 수 있는 반(S·T·U)
+async function whoAmI() {
+  if (!TOKEN) return;
+  try {
+    const db = await store(); ME = await db.getStudent(TOKEN);
+    if (!ME) { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '링크를 확인하지 못했어요. 기록이 남지 않으니 선생님께 말씀해 주세요.'; return; }
+    const g = ME.groups || [];
+    ALLOWED = [...(g.includes('상산') ? ['S'] : []), ...(g.includes('연합') ? ['T', 'U'] : [])];
+    if (ALLOWED.length && !ALLOWED.includes(cls)) { cls = ALLOWED[0]; ls.set('cls', cls); }
+    document.querySelectorAll('.ctabs button').forEach(b => { b.hidden = ALLOWED.length > 0 && !ALLOWED.includes(b.dataset.c); });
+    if (ALLOWED.length === 1) document.querySelector('.ctabs').hidden = true;
+    else if (ALLOWED.length > 1) document.querySelector('.ctabs').style.gridTemplateColumns = `repeat(${ALLOWED.length},1fr)`;
+    $('nickBox').hidden = true; $('who').hidden = false; $('who').className = 'msg ok';
+    $('who').textContent = '내 링크로 들어왔어요. 푼 기록이 선생님과 학부모님 리포트에 남습니다.';
+    const done = {};
+    for (const r of await db.listReceipts(TOKEN)) { const x = litFromReceipt(r); if (x) { const k = `${x.cls}:${x.week - 1}`; done[k] = Math.max(done[k] || 0, x.score); } }
+    for (const [k, v] of Object.entries(done)) { const key = 'best:' + k; if (v > ls.get(key, 0)) ls.set(key, v); }
+    drawWeeks();
+  } catch { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '인터넷 연결이 불안정해요. 푼 기록이 남지 않을 수 있어요.'; }
 }
 
 // ---------- 학생 화면
@@ -236,6 +262,13 @@ function finish() {
   $('rs').textContent = score; $('rc').textContent = `${right}/${qs.length}`; $('rb').textContent = best;
   $('wl').innerHTML = wrong.length ? `<h2 style="margin-top:18px">틀린 선지 ${wrong.length}개</h2>` + wrong.map(q => `<div class="wi"><span class="a">${esc(q.w)}${q.a < 0 ? ' · 정답: 모두 맞음' : ''}</span><span class="s">${q.p.map((c, k) => k === q.a ? `<u>${esc(c)}</u>` : esc(c)).join(' ')}</span><span class="e">${esc(q.e)}</span></div>`).join('') : '';
   $('copied').textContent = '';
+  $('saved').textContent = ''; $('saved').className = 'msg';
+  if (TOKEN && ME && !preview()) {
+    $('saved').textContent = '기록 저장 중…';
+    saveLit(TOKEN, cls, cur + 1, right, qs.length, score, wrong.map(q => q.w || '개념어'))
+      .then(() => { $('saved').className = 'msg ok'; $('saved').textContent = '✓ 기록이 저장됐어요. 선생님과 학부모님 리포트에서 볼 수 있어요.'; $('copy').hidden = true; })
+      .catch(() => { $('saved').className = 'msg err'; $('saved').textContent = '기록을 저장하지 못했어요. 아래 버튼으로 결과를 복사해 선생님께 보내 주세요.'; $('copy').hidden = false; });
+  } else if (!preview()) { $('saved').textContent = '이름 없이 들어와서 기록이 남지 않아요. 리포트 링크의 ‘개념어 앱’ 버튼으로 들어오면 자동으로 기록됩니다.'; }
 }
 function copy() {
   const nm = $('nick').value.trim() || '이름 없음';
@@ -334,7 +367,7 @@ $('logout').onclick = async () => { if (!demo) { const { auth, a } = await fb();
 
 function route() { if (location.hash === '#admin') openAdmin(); else { drawWeeks(); show('home'); } }
 addEventListener('hashchange', route);
-route();
+route(); whoAmI();
 }
 </script>
 </body>
