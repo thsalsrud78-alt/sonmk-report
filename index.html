@@ -423,7 +423,7 @@ function rounds(tests, label) {
   if (!tests.length) return '';
   const row = (t, last) => {
     const p = t.total ? Math.round((t.right / t.total) * 100) : 0;
-    return `<tr class="${last ? 'last' : ''}"><td>${esc(t.title)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.total}문항${t.void ? ' · <span class="or">OMR 표기 오류</span>' : ''}</div></td><td class="n"><b>${t.right}</b>/${t.total}</td><td class="n">${p}%</td><td class="n">${t.void ? '-' : t.wrong.length}</td></tr>`;
+    return `<tr class="${last ? 'last' : ''}"><td>${esc(t.title)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.total}문항${t.void ? ' · <span class="or">OMR 표기 오류</span>' : ''}${t.cls ? `<br>반 평균 ${t.cls.avg.toFixed(1)} · 최고 ${t.cls.top}` : ''}</div></td><td class="n"><b>${t.right}</b>/${t.total}</td><td class="n">${p}%</td><td class="n">${t.void ? '-' : t.wrong.length}</td></tr>`;
   };
   const list = tests.slice().reverse();
   const head = `<table class="rounds"><thead><tr><th>${esc(label)}</th><th style="text-align:right">점수</th><th style="text-align:right">정답률</th><th style="text-align:right">틀린 수</th></tr></thead><tbody>`;
@@ -528,7 +528,7 @@ function render(r) {
       <div class="hexcard">${hexCardSVG(ps[0], r.name)}</div>
       ${ps.length > 1 ? `<details class="more"><summary>이전 분석표 ${ps.length - 1}개</summary>${ps.slice(1).map(p => `<div class="hexcard">${hexCardSVG(p, r.name)}</div>`).join('')}</details>` : ''}</section>`);
     parts.push(`<section class="sec">${head('모닝크루 · 매일 시험')}
-      <div class="kv"><div><div class="l">출석</div><div class="big">${m.attendance.took}<span style="font-size:16px">/${m.attendance.held}</span></div></div><div><div class="l">최근 시험</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div></div>
+      <div class="kv"><div><div class="l">출석</div><div class="big">${m.attendance.took}<span style="font-size:16px">/${m.attendance.held}</span></div></div><div><div class="l">최근 시험</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div>${lt?.cls ? `<div><div class="l">최근 시험 반 평균</div><div class="big">${lt.cls.avg.toFixed(1)}<span style="font-size:16px">/${lt.total}</span></div></div><div><div class="l">최근 시험 최고점</div><div class="big">${lt.cls.top}<span style="font-size:16px">/${lt.total}</span></div></div>` : ''}</div>
       ${attGrid(m.grid, m.per, m.weeksN, '출석')}
       ${chart(m.tests)}
       ${rounds(m.tests, '회차')}

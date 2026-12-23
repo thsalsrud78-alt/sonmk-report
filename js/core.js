@@ -125,6 +125,12 @@ export function parseDiffs(s, n) {
   const t = String(s || '').replace(/[^상중하]/g, '');
   return Array.from({ length: n }, (_, i) => t[i] || '');
 }
+// 반 평균·최고점(맞은 문항 수). 결석과 '표기 오류 0점'은 뺀다. 응시가 5명보다 적으면 다른 학생 점수가 드러나므로 내지 않는다.
+export function classStats(test, results) {
+  const v = results.filter(r => r.testId === test.id && !r.void).map(r => grade(test, r.answers).right);
+  if (v.length < 5) return null;
+  return { n: v.length, avg: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, top: Math.max(...v) };
+}
 export function itemStats(tests, results) {
   const st = {};
   for (const t of tests) {
@@ -135,6 +141,7 @@ export function itemStats(tests, results) {
       const auto = rate == null || n < 5 ? '' : rate >= 0.8 ? '하' : rate >= 0.5 ? '중' : '상';
       return { n, rate, diff: (t.diffs || [])[i] || auto };
     });
+    if (t.group === '모닝') st[t.id].cls = classStats(t, results);
   }
   return st;
 }
@@ -160,7 +167,7 @@ const strongOf = (tl, k = 2) => tl.filter(x => x.tried >= 5 && x.wrong / x.tried
   .sort((a, b) => a.wrong / a.tried - b.wrong / b.tried || b.tried - a.tried).slice(0, k).map(x => x.type);
 
 const testRow = ({ t, g, r }, st) => ({
-  ...(r?.void ? { void: true } : {}),
+  ...(r?.void ? { void: true } : {}), ...(st?.[t.id]?.cls ? { cls: st[t.id].cls } : {}),
   title: testName(t), date: t.date, right: g.right, total: g.total, ox: !!t.ox,
   wrong: r?.void ? [] : g.wrong.map(w => ({ ...w, diff: st?.[t.id]?.[w.n - 1]?.diff || '' })),
 });
@@ -511,6 +518,24 @@ export function parseWeeklyLines(text) {
   }
   return out;
 }
+
+// 모닝크루 매일 문자. r: 그날 결과(없으면 결석 안내), cls: classStats
+export function dailyText(student, t, r, cls, link) {
+  const d = `${+t.date.slice(5, 7)}월 ${+t.date.slice(8, 10)}일(${weekdayKo(t.date)})`, L = [`[손민경 국어] 모닝크루 ${d} 안내`, ''];
+  if (!r) {
+    L.push(`${student.name} 학생은 오늘 모닝크루에 결석하여 시험을 보지 못했습니다.`);
+  } else {
+    const g = grade(t, r.answers), blank = r.void ? 0 : t.answers.filter((a, i) => a != null && r.answers[i] == null).length;
+    L.push(`${student.name} 학생의 오늘 시험 결과입니다.`, '', '- 출결: 출석', `- 점수: ${g.right}/${g.total}${r.void ? ' (표기 오류)' : ''}`);
+    if (cls) L.push(`- 반 평균: ${cls.avg.toFixed(1)}/${g.total}`, `- 최고점: ${cls.top}/${g.total}`);
+    if (r.void) L.push('', '답안지 표기가 인식되지 않아 0점으로 기록했습니다. 실력과는 관계없는 점수이니 크게 걱정하지 않으셔도 됩니다. 다음 시험에는 컴퓨터용 사인펜으로 진하게 칠하도록 말씀해 주시면 감사하겠습니다.');
+    else if (blank) L.push('', `비어 있거나 표기가 인식되지 않은 ${blank}문항은 0점 처리했습니다.`);
+  }
+  L.push('', r && !r.void ? '틀린 문항과 유형 분석은 아래에서 보실 수 있습니다.' : '지금까지의 기록은 아래에서 보실 수 있습니다.', link, '확인 번호: 학부모님 휴대폰 번호 뒤 4자리', '', '국어 손민경 드림');
+  return L.join('\n');
+}
+// 문자 길이(바이트): 한글 2, 영문·숫자 1. 장문(LMS)은 2,000바이트까지
+export const smsBytes = s => [...s].reduce((a, c) => a + (c.charCodeAt(0) > 127 ? 2 : 1), 0);
 
 // 여러 반을 같이 듣는 학생에게는 한 통으로: classes = 이번에 안내가 올라간 반들
 export function smsTextMulti(student, classes, link) {
