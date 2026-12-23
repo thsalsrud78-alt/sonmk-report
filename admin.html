@@ -30,6 +30,11 @@
   img.nm{height:26px;border:1px solid var(--rule);margin-top:3px;background:#fff}
   .typelist{font-size:12.5px;color:var(--gray);line-height:1.7}
   .row[hidden]{display:none}
+  #gTable.only tbody tr:not(.hl):not(.keep){display:none}
+  #gTable button{min-height:34px;padding:4px 10px;font-size:13px;white-space:nowrap}
+  #gTable select{padding:5px 6px;font-size:14px}
+  .gst{border-top:1.5px solid var(--ink);padding:8px 0;margin:10px 0}
+  .gst p{margin:4px 0}
 </style>
 </head>
 <body>
@@ -110,13 +115,14 @@
         <div class="row"><button class="sub" id="reOpen">다시 제출 허용</button><span class="muted" id="reMsg"></span></div>
       </details>
       <h2 style="margin-top:24px">종이 OMR 한꺼번에 채점</h2>
-      <p class="muted">시험을 고르고 OMR 사진이나 스캔 PDF를 올리면 읽어서 채점합니다. 확인이 필요한 줄은 주황색입니다. 고친 뒤 저장하세요.</p>
+      <p class="muted">시험을 고르고 70장을 스캔한 PDF 한 파일을 그대로 올리면 됩니다. 확인이 필요한 줄만 주황색으로 보여 줍니다. 모닝크루는 빈칸·두 개 칠한 문항을 확인 없이 0점으로 처리합니다.</p>
       <label for="gTest">시험 <span class="muted">— 회차가 인쇄된 OMR은 자동으로 맞춥니다. 여러 반·회차를 섞어 올려도 됩니다.</span></label>
       <select id="gTest"></select>
       <label for="gFiles">OMR 사진·스캔 PDF (여러 장 한꺼번에)</label>
       <input id="gFiles" type="file" accept="image/*,application/pdf" multiple>
       <div class="row"><button id="gRead">읽기</button><span class="muted" id="gProg"></span></div>
-      <div class="scroll"><table id="gTable" hidden><thead><tr><th></th><th>시험</th><th>OMR 이름 칸</th><th>휴대폰 (010 뒤)</th><th>명단 이름</th><th>답 (- = 빈칸)</th><th>맞음</th><th>확인 필요</th></tr></thead><tbody></tbody></table></div>
+      <div id="gState"></div>
+      <div class="scroll"><table id="gTable" class="only" hidden><thead><tr><th></th><th>확인 필요</th><th>OMR 이름 칸</th><th>명단 이름</th><th>맞음</th><th>답 (- = 빈칸)</th><th>휴대폰 (010 뒤)</th><th>시험</th></tr></thead><tbody></tbody></table></div>
       <div class="row"><button id="gSave" hidden>채점 저장하고 리포트 갱신</button></div>
       <div id="gSum"></div>
     </section>
@@ -353,7 +359,7 @@ import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
 import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
-import { CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
+import { attendsOn, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
 import { CREW_DEF, compute as crewCompute, nowInfo as crewNow } from './js/crew-score.js';
@@ -776,7 +782,7 @@ function renderRoster() {
 }
 
 // ------------------------------------------------ OMR 채점
-let rows = [];
+let rows = [], gEmpty = 0, gOnly = true;
 function fillTestSelect() {
   $('reTest').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(t.title)} · ${esc(t.date)}</option>`).join('');
   $('gTest').innerHTML = '<option value="">OMR에 인쇄된 반·회차로 자동</option>' + S.tests.map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(testName(t))} · ${esc(t.date)} (${t.answers.length}문항)</option>`).join('');
@@ -801,22 +807,36 @@ function canvasFrom(src, w, h) {
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
-async function pagesOf(file) {
+// 한 장씩 꺼내 읽고 버린다(70장 PDF를 한꺼번에 메모리에 올리지 않는다)
+async function* pagesOf(file) {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
     const lib = await loadPdfjs();
     const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
-    const out = [];
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const p = await pdf.getPage(i), vp = p.getViewport({ scale: 2 });
-      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-      await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      out.push({ name: `${file.name} ${i}쪽`, canvas: canvasFrom(c, c.width, c.height) });
-    }
-    return out;
+    try {
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const name = `${file.name} ${i}쪽`;
+        try {
+          const p = await pdf.getPage(i), v1 = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: 1600 / Math.max(v1.width, v1.height) });
+          const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          await p.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: vp }).promise;
+          p.cleanup();
+          yield { name, no: i, total: pdf.numPages, canvas: c };
+          c.width = c.height = 0;
+        } catch (e) { yield { name, no: i, total: pdf.numPages, err: '이 쪽을 열지 못했습니다' }; }
+      }
+    } finally { pdf.destroy(); }
+    return;
   }
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
-  return [{ name: file.name, canvas: canvasFrom(bmp, bmp.width, bmp.height) }];
+  yield { name: file.name, canvas: canvasFrom(bmp, bmp.width, bmp.height) };
 }
+// 양면 스캔 뒷면처럼 아무것도 없는 쪽
+function isEmptyPage(img) {
+  let n = 0, dark = 0; const d = img.data;
+  for (let i = 0; i < d.length; i += 4 * 7) { n++; if (d[i] + d[i + 1] + d[i + 2] < 420) dark++; }
+  return dark / n < 0.0015;
+}
+const blobURL = c => new Promise(res => c.toBlob(b => res(b ? URL.createObjectURL(b) : ''), 'image/jpeg', 0.7));
 function renderSubs() {
   const list = (S.subs || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
   $('subBox').hidden = !list.length;
@@ -867,40 +887,59 @@ function initGrade() {
     const files = [...$('gFiles').files];
     if (!S.tests.length) { toast('먼저 시험을 등록하세요'); return; }
     if (!files.length) { toast('OMR 사진이나 스캔 PDF를 고르세요'); return; }
-    rows = []; $('gSum').innerHTML = ''; $('gRead').disabled = true;
+    for (const r of rows) (r.thumbs || [r.thumb]).forEach(u => u && URL.revokeObjectURL(u));
+    rows = []; gEmpty = 0; $('gSum').innerHTML = ''; $('gState').innerHTML = ''; $('gRead').disabled = true; $('gSave').hidden = true;
     let k = 0;
-    for (const f of files) {
-      let pages = [];
-      try { pages = await pagesOf(f); } catch (e) { rows.push({ name: f.name, err: '파일을 열지 못했습니다' }); continue; }
-      for (const pg of pages) {
-        $('gProg').textContent = `읽는 중… ${++k}장`;
-        await new Promise(r => setTimeout(r, 0));
-        const ctx = pg.canvas.getContext('2d');
-        const r = readOMR(ctx.getImageData(0, 0, pg.canvas.width, pg.canvas.height), MAX_Q);
-        const thumb = pg.canvas.toDataURL('image/jpeg', 0.7);
-        if (!r.ok) { rows.push({ name: pg.name, thumb, err: r.error }); continue; }
-        // 시험: 인쇄된 반·회차가 먼저, 없으면 위에서 고른 시험. 학생: OMR에 칠한(또는 인쇄된) 휴대폰 번호로 찾는다.
-        const auto = r.exam ? findTest(S.tests, r.exam.group, r.exam.week, r.exam.round) : null;
-        const t = auto || fixed;
-        if (t && r.offset >= t.answers.length) { rows.push({ name: pg.name, thumb, err: `${r.sheet}장 답안지인데 ${testName(t)}은(는) ${t.answers.length}문항이라 ${sheetsFor(t.answers.length)}장까지만 있습니다` }); continue; }
-        rows.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map), exam: r.exam, testId: t?.id || '', phone: r.phone || '', code: byPhone(r.phone)?.code || '', idFlag: r.idFlag || !r.phone || r.sheetFlag,
-          sheet: r.sheet, offset: r.offset, answers: t ? r.answers.slice(0, t.answers.length - r.offset) : r.answers, flags: (r.flags || []).filter(x => !t || x.n <= t.answers.length) });
+    try {
+      for (const f of files) {
+        try {
+          for await (const pg of pagesOf(f)) {
+            $('gProg').textContent = `읽는 중… ${++k}장${pg.total && files.length === 1 ? ` / ${pg.total}장` : ''}`;
+            await new Promise(r => setTimeout(r, 0));
+            if (pg.err) { rows.push({ name: pg.name, err: pg.err, testId: fixed?.id || '' }); continue; }
+            const img = pg.canvas.getContext('2d').getImageData(0, 0, pg.canvas.width, pg.canvas.height);
+            const r = readOMR(img, MAX_Q);
+            if (!r.ok && isEmptyPage(img)) { gEmpty++; continue; }
+            const thumb = await blobURL(pg.canvas);
+            if (!r.ok) { rows.push({ name: pg.name, thumb, err: r.error, testId: fixed?.id || '' }); continue; }
+            // 네 모서리 모양이 찌그러졌고 인쇄된 시험 코드나 번호도 안 보이면 모서리를 잘못 잡은 것이다. 엉뚱한 답을 만들지 않는다.
+            if (r.skewed && (!r.exam || !r.phone)) { rows.push({ name: pg.name, thumb, err: '모서리 검은 네모가 가려졌거나 접혀 읽지 못함', testId: fixed?.id || '' }); continue; }
+            // 시험: 인쇄된 반·회차가 먼저, 없으면 위에서 고른 시험. 학생: OMR에 칠한(또는 인쇄된) 휴대폰 번호로 찾는다.
+            const auto = r.exam ? findTest(S.tests, r.exam.group, r.exam.week, r.exam.round) : null;
+            const t = auto || (r.exam ? null : fixed);
+            if (t && r.offset >= t.answers.length) { rows.push({ name: pg.name, thumb, testId: t.id, err: `${r.sheet}장 답안지인데 ${testName(t)}은(는) ${t.answers.length}문항이라 ${sheetsFor(t.answers.length)}장까지만 있습니다` }); continue; }
+            rows.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map), exam: r.exam, testId: t?.id || '', phone: r.phone || '', code: byPhone(r.phone)?.code || '', idFlag: r.idFlag || !r.phone || r.sheetFlag,
+              sheet: r.sheet, offset: r.offset, answers: t ? r.answers.slice(0, t.answers.length - r.offset) : r.answers, flags: (r.flags || []).filter(x => !t || x.n <= t.answers.length) });
+          }
+        } catch (e) { rows.push({ name: f.name, err: '파일을 열지 못했습니다' }); }
       }
-    }
-    rows = mergeSheets(rows);
-    $('gProg').textContent = `${k}장 읽음`; $('gRead').disabled = false;
-    renderGrade();
+      rows = mergeSheets(rows);
+      const one = [...new Set(rows.filter(r => !r.err && r.testId).map(r => r.testId))];   // 못 읽은 답안도 같은 묶음의 시험으로
+      if (one.length === 1) for (const r of rows) if (r.err) r.testId = one[0];
+      $('gProg').textContent = `${k}장 읽음`;
+    } finally { $('gRead').disabled = false; }
+    gOnly = true; renderGrade();
   };
+  $('gState').onchange = e => { if (e.target.id === 'gAll') { gOnly = !e.target.checked; $('gTable').classList.toggle('only', gOnly); } };
   $('gTable').addEventListener('input', e => {
+    if (e.target.tagName === 'SELECT') return;   // 고르기 칸은 change에서
     const i = +e.target.dataset.i;
-    if (e.target.dataset.f === 'phone') { const d = e.target.value.replace(/\D/g, ''); rows[i].phone = d.length >= 8 ? d.slice(-8) : d; rows[i].code = byPhone(rows[i].phone)?.code || ''; }
-    if (e.target.dataset.f === 'ans') rows[i].answers = parseAnswers(e.target.value.replace(/\s/g, ''));
-    rows[i].edited = true;
+    if (e.target.dataset.f === 'phone') { const d = e.target.value.replace(/\D/g, ''); rows[i].phone = d.length >= 8 ? d.slice(-8) : d; rows[i].code = byPhone(rows[i].phone)?.code || ''; rows[i].idOk = true; }
+    if (e.target.dataset.f === 'ans') { rows[i].answers = parseAnswers(e.target.value.replace(/\s/g, '')); rows[i].edited = true; }
     renderGrade(i, e.target.dataset.f);
   });
   $('gTable').addEventListener('change', e => {
-    if (e.target.dataset.f !== 'test') return;
-    const i = +e.target.dataset.i; rows[i].testId = e.target.value; rows[i].edited = true; renderGrade();
+    const i = +e.target.dataset.i;
+    if (e.target.dataset.f === 'who') { rows[i].code = e.target.value; rows[i].phone = S.roster.find(s => s.code === e.target.value)?.phone || ''; rows[i].idOk = true; renderGrade(); }
+    if (e.target.dataset.f === 'test') {
+      const t = S.tests.find(x => x.id === e.target.value); rows[i].testId = e.target.value;
+      if (t && rows[i].answers) rows[i].answers = rows[i].answers.slice(0, t.answers.length);
+      renderGrade();
+    }
+  });
+  $('gTable').addEventListener('click', e => {
+    const b = e.target.closest('button[data-void]'); if (!b) return;
+    const r = rows[+b.dataset.void]; r.void = !r.void; renderGrade();
   });
   $('gTable').addEventListener('click', e => { const im = e.target.closest('img.thumb'); if (im) { $('zoom').querySelector('img').src = im.src; $('zoom').classList.add('on'); } });
   $('zoom').onclick = () => $('zoom').classList.remove('on');
@@ -913,9 +952,11 @@ function mergeSheets(raw) {
     if (x.err) { out.push(x); continue; }
     const t = S.tests.find(y => y.id === x.testId), key = t && x.code ? `${x.testId}|${x.code}` : null;
     let row = key ? by[key] : null;
+    // 같은 번호로 같은 장이 또 나오면 합치지 않는다(다른 학생이 번호를 잘못 칠한 것일 수 있다)
+    if (row && row.sheets.includes(x.sheet)) row = null;
     if (!row) {
       row = { ...x, names: [], thumbs: [], nameImgs: [], sheets: [], dup: [], flags: [], answers: t ? Array(t.answers.length).fill(null) : [] };
-      if (key) by[key] = row; out.push(row);
+      if (key && !by[key]) by[key] = row; out.push(row);
     }
     if (row.sheets.includes(x.sheet)) row.dup.push(x.sheet); else row.sheets.push(x.sheet);
     row.sheets.sort((a, b) => a - b);
@@ -926,23 +967,39 @@ function mergeSheets(raw) {
   }
   return out;
 }
+// 기계가 못 읽은 문항(빈칸·두 개 칠함). 점수는 언제나 0점이고, 모닝크루는 확인 줄에 넣지 않는다.
+const flagsIn = (r, test) => (r.flags || []).filter(f => !test || f.n <= test.answers.length);
+const lostItems = r => (r.edited ? [] : flagsIn(r, testOf(r)).filter(f => f.kind !== 'weak'));
+// 절반 넘게 비었거나 흐리면 컴퓨터용 사인펜이 아닐 수 있다
+function looksVoid(r) { const t = testOf(r); return !r.err && !r.edited && !!t && flagsIn(r, t).length > t.answers.length / 2; }
+const twice = r => !!r.code && rows.filter(x => x.code === r.code && x.testId === r.testId).length > 1;
+const alreadyIn = r => S.results.some(x => x.testId === r.testId && x.code === r.code);
 function rowProblems(r) {
-  if (r.err) return [r.err];
   const test = testOf(r), p = [];
+  if (r.err) {
+    if (!r.void) return [`${r.err} — 다시 스캔하거나, 학생 표기 문제면 0점 처리`];
+    if (!test) p.push('시험을 고르세요');
+    if (!r.code) p.push('학생을 고르세요');
+    if (twice(r)) p.push('같은 학생이 두 줄');
+    if (test && r.code && alreadyIn(r)) p.push('이미 채점됨(덮어씀)');
+    return p;
+  }
   if (!test) p.push(r.exam ? `${GROUP_LABEL[r.exam.group]} ${r.exam.week}주차 ${r.exam.round}회가 아직 등록되지 않음` : '시험을 고르세요');
   const st = S.roster.find(s => s.code === r.code);
-  if (!r.phone || r.phone.length !== 8) p.push('휴대폰 번호를 못 읽음 — 이름 칸 보고 고치세요');
+  if (!r.phone || r.phone.length !== 8) p.push('휴대폰 번호를 못 읽음 — 이름 칸 보고 학생을 고르세요');
   else if (!st) p.push('명단에 없는 휴대폰 번호');
   else if (test && !st.classes.some(c => GROUP_OF[c] === test.group)) p.push('이 반 학생이 아님');
-  else if (r.idFlag && !r.edited) p.push('휴대폰 번호 흐림 — 이름 칸과 맞는지 확인');
-  if (r.code && rows.filter(x => x.code === r.code && x.testId === r.testId).length > 1) p.push('같은 학생이 두 줄');
-  if (test && r.code && S.results.some(x => x.testId === test.id && x.code === r.code)) p.push('이미 채점됨(덮어씀)');
+  else if (r.idFlag && !r.idOk) p.push('휴대폰 번호 흐림 — 이름 칸과 맞는지 확인');
+  if (twice(r)) p.push('같은 학생이 두 줄 — 이름 칸 보고 학생을 고르세요');
+  if (test && r.code && alreadyIn(r)) p.push('이미 채점됨(덮어씀)');
   if (test && r.sheets && sheetsFor(test.answers.length) > 1) {
     const miss = Array.from({ length: sheetsFor(test.answers.length) }, (_, k) => k + 1).filter(k => !r.sheets.includes(k));
     if (miss.length) p.push(`${miss.join('·')}장 없음`);
   }
   if (r.dup && r.dup.length) p.push(`${r.dup.join('·')}장이 두 번`);
-  if (!r.edited) for (const f of r.flags || []) p.push(`${f.n}번 ${f.kind === 'blank' ? '빈칸' : f.kind === 'double' ? `두 개(${f.both.join('·')})` : '흐림'}`);
+  if (r.void) return p;
+  if (looksVoid(r)) p.push('절반 넘게 읽히지 않음 — 다른 펜으로 칠했는지 사진 확인');
+  else if (!r.edited) for (const f of flagsIn(r, test)) if (f.kind === 'weak' || test?.group !== '모닝') p.push(`${f.n}번 ${f.kind === 'blank' ? '빈칸' : f.kind === 'double' ? `두 개(${f.both.join('·')})` : '흐림 — 답 확인'}`);
   if (test && (r.answers || []).length !== test.answers.length) p.push(`답 ${r.answers.length}개(문항 ${test.answers.length}개)`);
   return p;
 }
@@ -952,30 +1009,50 @@ function renderGrade(keepI, keepF) {
   const html = rows.map((r, i) => {
     const p = rowProblems(r), test = testOf(r);
     const st = S.roster.find(s => s.code === r.code);
-    const g = test && r.answers ? grade(test, r.answers) : null;
+    const kids = S.roster.filter(s => !test || s.classes.some(c => GROUP_OF[c] === test.group));
+    const pickWho = r.pickWho = r.pickWho || !st || (r.idFlag && !r.err) || twice(r) || !!r.err;
+    const who = pickWho ? `<select data-i="${i}" data-f="who"><option value="">학생 고르기</option>${kids.map(s => `<option value="${esc(s.code)}" ${s.code === r.code ? 'selected' : ''}>${esc(s.name)} (${esc(s.code)})</option>`).join('')}</select>` : `<b>${esc(st.name)}</b>`;
+    const lost = r.void ? [] : lostItems(r);
+    const g = test && (r.answers || r.void) ? grade(test, r.void ? [] : r.answers) : null;
+    const vb = r.err || r.void || looksVoid(r) ? `<br><button class="sub" data-void="${i}">${r.void ? '0점 취소' : '표기 오류로 0점 처리'}</button>` : '';
     const ans = (r.answers || []).map(a => (a == null ? '-' : test?.ox ? (a === 1 ? 'O' : a === 2 ? 'X' : a) : a)).join('');
     return `<tr class="${p.length ? 'hl' : ''}"><td>${(r.thumbs || [r.thumb]).filter(Boolean).map((th, k) => `<img class="thumb" src="${th}" alt="${esc((r.names || [r.name])[k] || '')}">`).join(' ')}${test && r.sheets && sheetsFor(test.answers.length) > 1 ? `<br><span class="muted">${r.sheets.join('·')}장</span>` : ''}</td>
-      <td><select data-i="${i}" data-f="test" style="min-width:7em">${opts(r.testId)}</select></td>
+      <td style="min-width:14em;max-width:20em">${p.length ? `<span class="or">${esc(p.join(' · '))}</span>` : r.void ? '표기 오류 0점' : '✓'}${lost.length && !looksVoid(r) && test?.group === '모닝' ? `<br><span class="muted">0점 처리: ${lost.map(f => `${f.n}번 ${f.kind === 'blank' ? '빈칸' : '두 개'}`).join(' · ')}</span>` : ''}${vb}</td>
       <td>${r.nameImg ? `<img class="namecrop" src="${r.nameImg}" alt="OMR 이름 칸">` : ''}</td>
-      <td><input data-i="${i}" data-f="phone" value="${esc(phoneText(r.phone || ''))}" size="9" inputmode="numeric"></td>
-      <td>${st ? `<b>${esc(st.name)}</b>` : ''}</td>
-      <td class="ans"><input data-i="${i}" data-f="ans" value="${esc(ans)}"></td>
+      <td style="min-width:9em">${who}</td>
       <td>${g ? `${g.right}/${g.total}` : ''}</td>
-      <td>${p.length ? `<span class="or">${esc(p.join(' · '))}</span>` : '✓'}</td></tr>`;
+      <td class="ans"><input ${r.err || r.void ? 'disabled' : ''} data-i="${i}" data-f="ans" value="${esc(ans)}"></td>
+      <td><input ${r.err ? 'disabled' : ''} data-i="${i}" data-f="phone" value="${esc(phoneText(r.phone || ''))}" size="9" inputmode="numeric"></td>
+      <td><select data-i="${i}" data-f="test" style="min-width:7em">${opts(r.testId)}</select></td></tr>`;
   }).join('');
   if (keepI == null) tb.innerHTML = html;
   else {   // 입력 중인 칸은 그대로 두고 나머지 칸만 새로
     const tmp = document.createElement('tbody'); tmp.innerHTML = html;
     [...tb.rows].forEach((tr, i) => {
-      [...tr.cells].forEach((td, j) => { if (!td.querySelector('input,select')) td.innerHTML = tmp.rows[i].cells[j].innerHTML; });
-      tr.className = tmp.rows[i].className;
+      [...tr.cells].forEach((td, j) => { const sel = td.querySelector('select[data-f=who]'); if (sel) sel.value = rows[i].code || ''; if (!td.querySelector('input,select')) td.innerHTML = tmp.rows[i].cells[j].innerHTML; });
+      tr.className = tmp.rows[i].className + (i === keepI ? ' keep' : '');
     });
   }
   $('gTable').hidden = !rows.length;
+  $('gTable').classList.toggle('only', gOnly);
   $('gSave').hidden = !rows.length;
+  renderGState();
+}
+// 위 요약: 몇 장 읽었고, 확인할 것이 몇 장이고, 누구 OMR이 없는지
+function missingOf(test) {
+  const got = new Set(rows.filter(r => r.testId === test.id && r.code && (!r.err || r.void)).map(r => r.code));
+  return S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === test.group) && (test.group !== '모닝' || attendsOn(s, test.date)) && !got.has(s.code) && !S.results.some(x => x.testId === test.id && x.code === s.code));
+}
+function renderGState() {
+  if (!rows.length) { $('gState').innerHTML = gEmpty ? `<p class="muted">빈 쪽 ${gEmpty}장만 있었습니다.</p>` : ''; return; }
+  const bad = rows.filter(r => rowProblems(r).length).length, voids = rows.filter(r => r.void).length;
+  const ts = [...new Set(rows.map(r => r.testId).filter(Boolean))].map(id => S.tests.find(t => t.id === id)).filter(Boolean);
+  $('gState').innerHTML = `<div class="gst"><p><b>답안 ${rows.length}건</b> · 바로 저장 가능 ${rows.length - bad}건 · <b class="or">확인 필요 ${bad}건</b>${voids ? ` · 표기 오류 0점 ${voids}건` : ''}${gEmpty ? ` · 빈 쪽 ${gEmpty}장은 건너뜀` : ''}</p>
+    ${ts.map(t => { const m = missingOf(t); return `<p>${esc(groupLabel(t.group))} ${esc(testName(t))} — ${m.length ? `<b>OMR이 없는 학생 ${m.length}명</b>: ${m.map(s => esc(s.name)).join(', ')} <span class="muted">(결석이거나 덜 걷힌 것입니다. 0점으로 넣지 않습니다)</span>` : '명단의 모든 학생 OMR이 있습니다.'}</p>`; }).join('')}
+    <label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="gAll" style="width:auto" ${gOnly ? '' : 'checked'}> 정상 답안까지 모두 보기</label></div>`;
 }
 async function saveGrades() {
-  const good = rows.filter(r => !r.err && testOf(r) && r.code && S.roster.some(s => s.code === r.code));
+  const good = rows.filter(r => (!r.err || r.void) && testOf(r) && r.code && !twice(r) && S.roster.some(s => s.code === r.code));
   const left = rows.filter(r => rowProblems(r).some(x => x !== '이미 채점됨(덮어씀)'));
   if (!good.length) { toast('저장할 답안이 없습니다'); return; }
   if (left.length && $('gSave').dataset.arm !== '1') {
@@ -983,7 +1060,7 @@ async function saveGrades() {
     setTimeout(() => { $('gSave').dataset.arm = ''; $('gSave').textContent = '채점 저장하고 리포트 갱신'; }, 5000); return;
   }
   $('gSave').disabled = true;
-  const list = good.map(r => { const t = testOf(r); return { testId: t.id, code: r.code, answers: r.answers.slice(0, t.answers.length), at: new Date().toISOString(), late: false, by: 'teacher' }; });
+  const list = good.map(r => { const t = testOf(r); return { testId: t.id, code: r.code, answers: r.void ? Array(t.answers.length).fill(null) : r.answers.slice(0, t.answers.length), ...(r.void ? { void: true } : {}), at: new Date().toISOString(), late: false, by: 'teacher' }; });
   await S.db.saveResults(list);
   S.results = await S.db.listResults();
   const n = await rebuildReports(new Set(list.map(r => r.code)));
@@ -991,7 +1068,7 @@ async function saveGrades() {
   // 시험별 요약
   const st = itemStats(S.tests, S.results);
   const ids = [...new Set(list.map(r => r.testId))];
-  $('gSum').innerHTML = `<div class="sec"><div class="sh"><span class="no">✓</span><h2>${esc(list.length)}장 저장 · 리포트 ${n}개 갱신</h2></div>` + ids.map(id => {
+  $('gSum').innerHTML = `<div class="sec"><div class="sh"><span class="no">✓</span><h2>${esc(list.length)}장 저장 · 리포트 ${n}개 갱신</h2></div>` + (left.length ? `<p class="or">확인이 남은 ${left.length}줄이 있었습니다. 학생을 찾지 못했거나, 같은 학생이 두 줄이거나, 열지 못한 답안은 저장되지 않았습니다.</p>` : '') + ids.map(id => {
     const test = S.tests.find(t => t.id === id), rs = S.results.filter(r => r.testId === id);
     const scores = rs.map(r => grade(test, r.answers).right);
     const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '-';

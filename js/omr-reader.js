@@ -78,6 +78,13 @@ function findMarkers(g, W, H) {
   return four.map(b => [b.cx, b.cy]);
 }
 
+// 네 모서리가 답안지 모양(마주 보는 변이 비슷하고 가로세로 비가 A4 표식과 비슷)인지. 한쪽이 가려지면 다른 검은 점을 모서리로 잡아 찌그러진다.
+function badShape([tl, tr, bl, br]) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), r = (a, b) => Math.min(a, b) / Math.max(a, b);
+  const t = d(tl, tr), b = d(bl, br), l = d(tl, bl), g = d(tr, br), a = r(t + b, l + g);
+  return r(t, b) < 0.9 || r(l, g) < 0.9 || a < 0.6 || a > 0.76;
+}
+
 // 네 점 → 네 점 호모그래피 (페이지 mm → 사진 픽셀)
 function homography(src, dst) {
   const A = [], bv = [];
@@ -180,6 +187,7 @@ export function readOMR(img, nQ = MAX_Q) {
     phone: idDigits.every(d => d != null) ? idDigits.join('') : null,   // 010 뒤 8자리
     sheet: sheetNo,
     sheetFlag: best.sheet.kind !== 'ok' && best.sheet.kind !== 'blank',
+    skewed: badShape(m),
     offset,
     idFlag,
     answers,

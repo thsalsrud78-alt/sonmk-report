@@ -406,7 +406,7 @@ function chart(tests) {
       v.forEach((y, i) => {
         const last = i === n - 1;
         s += `<circle cx="${xs(i)}" cy="${ys(y)}" r="${last ? 5 : 3.5}" fill="${last ? '#E2511C' : '#17171A'}"><title>${esc(tests[i].title)} ${tests[i].right}/${tests[i].total}</title></circle>`;
-        if (last || gap >= 26) s += `<text x="${xs(i)}" y="${ys(y) - 9}" font-size="11" text-anchor="middle" font-weight="700" fill="${last ? '#B83F0E' : '#17171A'}">${y}</text>`;
+        if (last || gap >= 26) s += `<text x="${xs(i)}" y="${ys(y) - 9}" font-size="11" text-anchor="middle" font-weight="700" fill="${last ? '#B83F0E' : '#17171A'}">${tests[i].void ? '표기' : y}</text>`;
       });
       const step = Math.max(1, Math.ceil(36 / gap));
       tests.forEach((t, i) => { if ((n - 1 - i) % step === 0) s += `<text x="${xs(i)}" y="${H - 7}" font-size="10.5" text-anchor="middle" fill="#6b6b6c">${esc((t.date || '').slice(5).replace('-', '/'))}</text>`; });
@@ -423,7 +423,7 @@ function rounds(tests, label) {
   if (!tests.length) return '';
   const row = (t, last) => {
     const p = t.total ? Math.round((t.right / t.total) * 100) : 0;
-    return `<tr class="${last ? 'last' : ''}"><td>${esc(t.title)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.total}문항</div></td><td class="n"><b>${t.right}</b>/${t.total}</td><td class="n">${p}%</td><td class="n">${t.wrong.length}</td></tr>`;
+    return `<tr class="${last ? 'last' : ''}"><td>${esc(t.title)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.total}문항${t.void ? ' · <span class="or">OMR 표기 오류</span>' : ''}</div></td><td class="n"><b>${t.right}</b>/${t.total}</td><td class="n">${p}%</td><td class="n">${t.void ? '-' : t.wrong.length}</td></tr>`;
   };
   const list = tests.slice().reverse();
   const head = `<table class="rounds"><thead><tr><th>${esc(label)}</th><th style="text-align:right">점수</th><th style="text-align:right">정답률</th><th style="text-align:right">틀린 수</th></tr></thead><tbody>`;
@@ -437,7 +437,7 @@ const avgPct = ts => { const r = ts.reduce((a, t) => a + t.right, 0), n = ts.red
 const bars = (list, label, weakSet) => list.map(x => `<div class="bar ${weakSet?.has(x[label]) ? 'weak' : ''}"><span>${esc(x[label])}</span><span class="track"><span class="fill" style="display:block;width:${pct(x.wrong, x.tried)}%"></span></span><span class="v">${x.tried ? pct(x.wrong, x.tried) + '%' : '-'}</span></div>`).join('');
 function wrongList(tests, showDiff) {
   const one = (t, i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(t.title)} <span class="muted">${esc(t.date)} · ${t.right}/${t.total}</span></summary>
-    ${t.wrong.length ? `<div class="wl">${t.wrong.map(w => `<span><b>${w.n}번</b> ${esc(ansText(w.mine, t.ox))}→${esc(ansText(w.ans, t.ox))}${w.type ? ` · ${esc(w.type)}` : ''}${showDiff && w.diff ? ` · 난도 ${esc(w.diff)}` : ''}</span>`).join('')}</div>` : '<p class="wl">모두 맞혔습니다.</p>'}</details>`;
+    ${t.void ? '<p class="wl">답안지 표기가 인식되지 않아 0점으로 기록했습니다. 유형 분석에는 넣지 않았습니다.</p>' : t.wrong.length ? `<div class="wl">${t.wrong.map(w => `<span><b>${w.n}번</b> ${esc(ansText(w.mine, t.ox))}→${esc(ansText(w.ans, t.ox))}${w.type ? ` · ${esc(w.type)}` : ''}${showDiff && w.diff ? ` · 난도 ${esc(w.diff)}` : ''}</span>`).join('')}</div>` : '<p class="wl">모두 맞혔습니다.</p>'}</details>`;
   const list = tests.slice().reverse();
   return list.slice(0, 5).map(one).join('') + (list.length > 5 ? `<details class="more"><summary>이전 ${list.length - 5}회 틀린 문항</summary>${list.slice(5).map((t, i) => one(t, 1)).join('')}</details>` : '');
 }

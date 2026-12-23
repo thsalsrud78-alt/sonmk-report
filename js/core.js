@@ -114,7 +114,7 @@ export function weekdayKo(date) {
   const d = new Date(date + 'T00:00:00');
   return '일월화수목금토'[d.getDay()];
 }
-function attendsOn(student, date) {
+export function attendsOn(student, date) {
   const d = String(student.morningDays || '');
   if (!d || /월\s*~\s*금/.test(d)) return true;   // 비어 있으면 월~금
   return d.includes(weekdayKo(date));
@@ -128,7 +128,7 @@ export function parseDiffs(s, n) {
 export function itemStats(tests, results) {
   const st = {};
   for (const t of tests) {
-    const rs = results.filter(r => r.testId === t.id);
+    const rs = results.filter(r => r.testId === t.id && !r.void);   // 표기 오류 0점은 문항 정답률에서 뺀다
     st[t.id] = t.answers.map((a, i) => {
       const n = rs.length, ok = rs.filter(r => r.answers[i] === a).length;
       const rate = n ? ok / n : null;
@@ -143,7 +143,8 @@ const pct = (w, n) => (n ? Math.round(((n - w) / n) * 100) : null);
 
 function typeTable(entries) {           // entries: [{t, g}]
   const types = {};
-  for (const { t, g } of entries) {
+  for (const { t, g, r } of entries) {
+    if (r?.void) continue;   // 답안지 전체가 안 읽힌 0점은 강점·약점에 넣지 않는다
     t.answers.forEach((a, i) => {
       const ty = (t.types || [])[i];
       if (a == null || !ty) return;
@@ -158,9 +159,10 @@ const weakOf = (tl, k = 2) => tl.filter(x => x.tried >= 3 && x.wrong / x.tried >
 const strongOf = (tl, k = 2) => tl.filter(x => x.tried >= 5 && x.wrong / x.tried <= 0.15)
   .sort((a, b) => a.wrong / a.tried - b.wrong / b.tried || b.tried - a.tried).slice(0, k).map(x => x.type);
 
-const testRow = ({ t, g }, st) => ({
+const testRow = ({ t, g, r }, st) => ({
+  ...(r?.void ? { void: true } : {}),
   title: testName(t), date: t.date, right: g.right, total: g.total, ox: !!t.ox,
-  wrong: g.wrong.map(w => ({ ...w, diff: st?.[t.id]?.[w.n - 1]?.diff || '' })),
+  wrong: r?.void ? [] : g.wrong.map(w => ({ ...w, diff: st?.[t.id]?.[w.n - 1]?.diff || '' })),
 });
 
 // 출결·제출 한눈에: 회차마다 제출(제때/늦음)·미제출·해당 없음(모닝 요일 아님)·예정
@@ -239,7 +241,8 @@ export function buildReport(student, tests, results, st = {}, weekly = [], setti
     const ent = mine.filter(x => x.t.group === '연합');
     const byDiff = { 하: { tried: 0, wrong: 0 }, 중: { tried: 0, wrong: 0 }, 상: { tried: 0, wrong: 0 } };
     const byArea = {};
-    for (const { t, g } of ent) {
+    for (const { t, g, r } of ent) {
+      if (r.void) continue;
       const wrongSet = new Set(g.wrong.map(w => w.n));
       t.answers.forEach((a, i) => {
         if (a == null) return;
@@ -626,7 +629,8 @@ const rateOf = o => (o.tried ? Math.round((1 - o.wrong / o.tried) * 100) : null)
 function hexAreas(e) {
   const areas = {};
   for (const [area, axes] of Object.entries(HEX_AREAS)) areas[area] = { tried: 0, wrong: 0, axes: axes.map(([name]) => ({ name, tried: 0, wrong: 0, nums: [] })) };
-  for (const { t, g } of e) {
+  for (const { t, g, r } of e) {
+    if (r?.void) continue;
     const wrong = new Set(g.wrong.map(w => w.n));
     t.answers.forEach((a, i) => {
       if (a == null) return;
