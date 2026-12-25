@@ -211,7 +211,7 @@
     <!-- 명단 -->
     <section data-p="roster" hidden>
       <h1>명단·링크</h1>
-      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일), (기존 등급), (수강 시작일)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 · 예비고1 매운맛반(‘매운맛’만 써도 됨) (둘 이상이면 / 로).<br>학생 휴대폰(010-1234-5678 또는 1234-5678)은 아직 못 받았으면 비워 두세요. 학생이 OMR에 이름과 번호를 칠해 내면, 이름으로 학생을 찾아 번호를 명단에 저장합니다. 그래서 이름은 정확히 써 주세요. 명단에 없는 학생이 답안을 내면 ‘OMR 채점’ 맨 위에 알려 드립니다. 학부모 번호 뒤 4자리도 나중에 넣을 수 있습니다(넣어야 리포트가 열립니다).<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>기존 등급은 ‘3등급’처럼 씁니다. 4등급 이하(4·5·6…)면 클리닉지가 <b>기본</b>, 1~3등급이거나 비우면 <b>심화</b>로 나갑니다(학생·학부모 화면에는 보이지 않음).<br>늦게 시작하는 학생은 ‘1/18부터’처럼 씁니다. 그 전 시험·과제는 결석·미제출로 세지 않습니다(듣는 반 모두에 적용).<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
+      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일), (기존 등급), (수강 시작일), (빠지는 기간)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 · 예비고1 매운맛반(‘매운맛’만 써도 됨) (둘 이상이면 / 로).<br>학생 휴대폰(010-1234-5678 또는 1234-5678)은 아직 못 받았으면 비워 두세요. 학생이 OMR에 이름과 번호를 칠해 내면, 이름으로 학생을 찾아 번호를 명단에 저장합니다. 그래서 이름은 정확히 써 주세요. 명단에 없는 학생이 답안을 내면 ‘OMR 채점’ 맨 위에 알려 드립니다. 학부모 번호 뒤 4자리도 나중에 넣을 수 있습니다(넣어야 리포트가 열립니다).<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>기존 등급은 ‘3등급’처럼 씁니다. 4등급 이하(4·5·6…)면 클리닉지가 <b>기본</b>, 1~3등급이거나 비우면 <b>심화</b>로 나갑니다(학생·학부모 화면에는 보이지 않음).<br>늦게 시작하는 학생은 ‘1/18부터’처럼 씁니다. 그 전 시험·과제는 결석·미제출로 세지 않습니다(듣는 반 모두에 적용).<br>모닝크루에서 미리 빠지기로 한 날은 ‘1/4~1/8 제외’, ‘1/28 제외’처럼 씁니다(여러 번 가능, 모닝크루에만 적용). 그날은 결석이 아니고, 나머지 듣는 날에 모두 나오면 그 주는 완주입니다.<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
       <textarea id="rText" rows="10"></textarea>
       <div class="row"><button id="rSave">명단 저장</button><button class="sub" id="rCopyAll">학부모 문자용 링크 전체 복사</button></div>
       <p class="msg" id="rMsg"></p>
@@ -241,7 +241,7 @@
     <section data-p="att" hidden>
       <h1>출결 · 과제 제출</h1>
       <div class="grid2"><div><label for="aGroup">반</label><select id="aGroup"></select></div><div><label>&nbsp;</label><button class="sub" id="aCopy">표 복사</button></div></div>
-      <p class="muted">주차 칸: 낸 회차/그 주 회차, 아래는 1회부터 차례로 — ✓ 제출 · <span class="or">늦</span> 마감 뒤 · <span class="or">✗</span> 미제출 · ○ 사진 제출(채점 대기) · – 수업 요일 아님·수강 시작 전 · · 아직 등록 안 한 회차</p>
+      <p class="muted">주차 칸: 낸 회차/그 주 회차, 아래는 1회부터 차례로 — ✓ 제출 · <span class="or">늦</span> 마감 뒤 · <span class="or">✗</span> 미제출 · ○ 사진 제출(채점 대기) · – 수업 없는 날·수강 시작 전 · · 아직 등록 안 한 회차<br>모닝크루 <b>완주</b>: 그 학생이 듣는 요일에 모두 나온 주. 월·금만 들으면 월·금만 나와도 완주입니다. 완주율 = 완주한 주 ÷ 끝난 주(듣는 날이 없는 주는 뺌)</p>
       <div class="scroll"><table id="aTable"><thead></thead><tbody></tbody></table></div>
       <div id="aLitBox" hidden>
         <h2>문학 개념어 앱 (선지 함정 찾기)</h2>
@@ -471,7 +471,7 @@ import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
 import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
-import { classStats, dailyText, smsBytes, attendsOn, beforeStart, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
+import { classStats, dailyText, smsBytes, attendsOn, beforeStart, schedText, crewWeeks, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
 import { saveFile } from './js/omr-pdf.js';
@@ -897,7 +897,7 @@ async function runAuto() {
 
 // ------------------------------------------------ 명단
 function fillRoster() {
-  $('rText').value = S.roster.map(s => [s.code.slice(1), s.name, s.classes.join('/'), s.pin, s.phone ? '010-' + phoneText(s.phone) : '', s.en, s.morningDays, s.grade ? s.grade + '등급' : '', s.start ? s.start + '부터' : ''].filter((x, i) => i < 4 || x).join(', ')).join('\n');
+  $('rText').value = S.roster.map(s => [s.code.slice(1), s.name, s.classes.join('/'), s.pin, s.phone ? '010-' + phoneText(s.phone) : '', s.en, s.morningDays, s.grade ? s.grade + '등급' : '', s.start ? s.start + '부터' : '', ...(s.offs || []).map(o => (o.from === o.to ? o.from : `${o.from}~${o.to}`) + ' 제외')].filter((x, i) => i < 4 || x).join(', ')).join('\n');
 }
 function initRoster() {
   fillRoster();
@@ -929,7 +929,7 @@ function renderRoster() {
   $('rNoPh').innerHTML = noPh.length ? `<b class="or">휴대폰 번호를 아직 못 받은 학생 ${noPh.length}명</b>: ${esc(noPh.map(s => s.name).join(', '))} — OMR에 칠한 번호가 들어오면 자동으로 채워집니다.` : (S.roster.length ? '모든 학생의 휴대폰 번호가 있습니다.' : '');
   const noPin = S.roster.filter(s => !s.pin);
   if (noPin.length) $('rNoPh').innerHTML += `<br><b class="or">학부모 번호 뒤 4자리가 없는 학생 ${noPin.length}명</b>: ${esc(noPin.map(s => s.name).join(', '))} — 채점은 쌓입니다. 4자리를 넣고 저장하면 그때부터 리포트가 열립니다.`;
-  $('rList').querySelector('tbody').innerHTML = S.roster.map(s => `<tr><td>${esc(s.code)}</td><td><input data-rn="${esc(s.code)}" value="${esc(s.name)}" size="7" aria-label="이름 고치기"></td><td>${esc(englishName(s))}${s.en ? '' : ' <span class="muted">자동</span>'}</td><td>${s.phone ? '010-' + esc(phoneText(s.phone)) : '<span class="or">없음</span>'}</td><td>${esc(s.classes.join(', '))}${s.start ? `<br><span class="or tiny">${esc(s.start)}부터</span>` : ''}</td><td>${levelOf(s)}${s.grade ? ` <span class="muted">(${s.grade}등급)</span>` : ' <span class="muted">(등급 없음)</span>'}</td><td><button class="sub" data-c="${esc(s.code)}">링크 복사</button></td></tr>`).join('');
+  $('rList').querySelector('tbody').innerHTML = S.roster.map(s => `<tr><td>${esc(s.code)}</td><td><input data-rn="${esc(s.code)}" value="${esc(s.name)}" size="7" aria-label="이름 고치기"></td><td>${esc(englishName(s))}${s.en ? '' : ' <span class="muted">자동</span>'}</td><td>${s.phone ? '010-' + esc(phoneText(s.phone)) : '<span class="or">없음</span>'}</td><td>${esc(s.classes.join(', '))}${schedText(s) ? `<br><span class="or tiny">${esc(schedText(s))}</span>` : ''}</td><td>${levelOf(s)}${s.grade ? ` <span class="muted">(${s.grade}등급)</span>` : ' <span class="muted">(등급 없음)</span>'}</td><td><button class="sub" data-c="${esc(s.code)}">링크 복사</button></td></tr>`).join('');
 }
 
 // ------------------------------------------------ OMR 채점
@@ -1268,7 +1268,7 @@ function renderBoard() {
     const miss = roll.filter(x => x.status === '미제출' && !present.has(x.code));
     const abs = roll.filter(x => x.status === '결시');
     html += `<div class="sec" style="margin-top:6px"><div class="sh"><span class="no">명단</span><h2>${esc(GROUP_LABEL[t.group])} ${esc(testLabel(t))} · 학생 ${c.학생}명</h2></div>
-      <p class="tiny">저장된 기록 기준 — 확정 <b>${c.확정}</b> · 확인 대기 <b>${c['확인 대기']}</b> · 보류 <b>${c.보류}</b> · 결시 <b>${c.결시}</b> · 미제출 <b>${c.미제출}</b>${c['수강 전'] ? ` · 수강 시작 전 <b>${c['수강 전']}</b>` : ''}${rows.length ? ` · 지금 읽은 답안에 있는 학생 ${present.size}명` : ''}</p>
+      <p class="tiny">저장된 기록 기준 — 확정 <b>${c.확정}</b> · 확인 대기 <b>${c['확인 대기']}</b> · 보류 <b>${c.보류}</b> · 결시 <b>${c.결시}</b> · 미제출 <b>${c.미제출}</b>${c['수강 전'] ? ` · 수강 시작 전 <b>${c['수강 전']}</b>` : ''}${c['수업 없음'] ? ` · 수업 없는 날 <b>${c['수업 없음']}</b>` : ''}${rows.length ? ` · 지금 읽은 답안에 있는 학생 ${present.size}명` : ''}</p>
       ${miss.length && sm && sm.unknown ? `<p class="tiny or"><b>학생 식별 불명 답안 ${sm.unknown}장이 있습니다.</b> 아래 ‘답안 없음’ 학생 중 한 명의 답안일 수 있으니, 결시 표시 전에 표에서 그 답안의 학생부터 고르세요.</p>` : ''}
       ${miss.length ? `<p class="tiny"><b class="or">답안 없음 ${miss.length}명</b> — 결시면 눌러 표시(0점 아님), 아니면 답안 누락이니 OMR을 찾아 다시 스캔: ${miss.map(x => `<button class="sub" data-absent="${esc(x.code)}" style="min-height:28px;padding:2px 8px;margin:2px">${esc(x.code)} ${esc(x.s.name)} · 결시</button>`).join('')}</p>` : ''}
       ${abs.length ? `<p class="tiny">결시 ${abs.length}명: ${abs.map(x => `<button class="sub" data-absent="${esc(x.code)}" style="min-height:28px;padding:2px 8px;margin:2px">${esc(x.code)} ${esc(x.s.name)} · 결시 취소</button>`).join('')}</p>` : ''}</div>`;
@@ -1535,15 +1535,17 @@ function attRows() {
       return { w, x, got, due, mock, marks: (mock ? `모의${mock.state === 'none' ? '·' : MARKS[mock.state][0]} ` : '') + hw.map(c => (c.state === 'none' ? '' : MARKS[c.state][0])).join('') };
     });
     const got = ws.reduce((a, b) => a + b.got, 0), due = ws.reduce((a, b) => a + b.due, 0);
-    return { s, ws, sum: `${got}/${due}` };
+    const fin = g === '모닝' ? crewWeeks(s, S.tests, S.results, { pend: new Set(S.subs.filter(x => x.code === s.code).map(x => x.testId)) }) : null;
+    if (fin) for (const x of ws) x.fin = fin.weeks.find(y => y.week === x.w)?.state === 'done';
+    return { s, ws, sum: `${got}/${due}`, fin, rate: fin ? (fin.ended ? `${fin.rate}% (${fin.done}/${fin.ended}주)` : '-') : '' };
   });
-  const text = [['번호', '이름', ...weeks.map(w => `${w}주차`), '전체'].join('\t'), ...rows.map(r => [r.s.code, r.s.name, ...r.ws.map(x => `${x.got}/${x.due} ${x.marks}`), r.sum].join('\t'))].join('\n');
+  const text = [['번호', '이름', ...weeks.map(w => `${w}주차`), '전체', ...(g === '모닝' ? ['완주율'] : [])].join('\t'), ...rows.map(r => [r.s.code, r.s.name, ...r.ws.map(x => `${x.got}/${x.due} ${x.marks}${x.fin ? ' 완주' : ''}`), r.sum, ...(r.fin ? [r.rate] : [])].join('\t'))].join('\n');
   return { weeks, rows, text, per };
 }
 function renderAtt() {
   const { weeks, rows, per } = attRows(), g = $('aGroup').value;
-  $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${g === '매운' ? '모의 + 주간지 5일' : `${per}${g === '모닝' ? '일' : '회'}`})</span></th>`).join('')}<th>${g === '매운' ? '주간지 전체' : '전체'}</th></tr>`;
-  $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${g === '모닝' && r.s.morningDays ? ` <span class="muted">${esc(r.s.morningDays)}</span>` : ''}${r.s.start ? ` <span class="muted">${esc(r.s.start.slice(5).replace('-', '/'))}부터</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${g === '매운' ? '주간지 ' : ''}${x.got}/${x.due}</b><div class="mk">${x.x.cells.map(c => `${g === '매운' && +c.round === 1 ? '<span class="muted">모의</span>' : ''}<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${esc(roundName(g, x.w, c.round))}">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>${g === '매운' && +c.round === 1 ? '<span class="muted"> | </span>' : ''}`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td></tr>`).join('')
+  $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${g === '매운' ? '모의 + 주간지 5일' : `${per}${g === '모닝' ? '일' : '회'}`})</span></th>`).join('')}<th>${g === '매운' ? '주간지 전체' : '전체'}</th>${g === '모닝' ? '<th>완주율</th>' : ''}</tr>`;
+  $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${schedText(g === '모닝' ? r.s : { start: r.s.start }) ? ` <span class="muted">${esc(schedText(g === '모닝' ? r.s : { start: r.s.start }))}</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${g === '매운' ? '주간지 ' : ''}${x.got}/${x.due}</b>${x.fin ? ' <span class="or tiny">완주</span>' : ''}<div class="mk">${x.x.cells.map(c => `${g === '매운' && +c.round === 1 ? '<span class="muted">모의</span>' : ''}<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${esc(roundName(g, x.w, c.round))}">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>${g === '매운' && +c.round === 1 ? '<span class="muted"> | </span>' : ''}`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td>${r.fin ? `<td><b>${esc(r.rate)}</b></td>` : ''}</tr>`).join('')
     || `<tr><td colspan="3" class="muted">이 반 학생이나 시험이 아직 없습니다.</td></tr>`;
   $('aLitBox').hidden = g !== '상산';   // 개념어 앱은 상산고반만
   if (!$('aLitBox').hidden) renderLit();
@@ -2289,7 +2291,7 @@ async function syncCrew() {
   const m = await crewPidMap(), map = {};
   for (const s of crewStudents()) map[m[s.token]] = { days: crewDays(s.morningDays) };
   await S.db.saveCrewIds(map);
-  const starts = Object.fromEntries(crewStudents().filter(s => s.start).map(s => [m[s.token], { from: s.start, days: crewDays(s.morningDays) }]));
+  const starts = Object.fromEntries(crewStudents().filter(s => s.start || s.offs?.length).map(s => [m[s.token], { from: s.start || '', days: crewDays(s.morningDays), ...(s.offs?.length ? { offs: s.offs } : {}) }]));
   // 이미 들어온 학생의 수강 요일이 바뀌었으면 순위 계산용 기록에도 반영
   try { for (const x of await S.db.listCrew()) if (map[x.id] && JSON.stringify(x.days) !== JSON.stringify(map[x.id].days)) await S.db.setCrewDays(x.id, map[x.id].days); } catch { /* 아직 아무도 안 들어옴 */ }
   // 전광판의 '오늘 출석 n/전체'용 요일별 인원
@@ -2407,7 +2409,7 @@ async function renderQuiz() {
   const B = crewCompute(c, crewList.map(x => ({ ...x, days: x.days })), crewNow()), byRow = Object.fromEntries(B.rows.map(r => [r.sid, r]));
   const score = x => (x ? byRow[x.id]?.attended || 0 : 0);
   const pts = x => (x && byRow[x.id] ? `${byRow[x.id].totalShown}점 (${byRow[x.id].rank}위)` : '');
-  $('qzStu').querySelector('tbody').innerHTML = rows.map(({ s, c: x, pid }) => `<tr><td>${esc(s.code.slice(1))}</td><td>${esc(s.name)}</td><td>${esc(s.morningDays || '월~금')}</td>
+  $('qzStu').querySelector('tbody').innerHTML = rows.map(({ s, c: x, pid }) => `<tr><td>${esc(s.code.slice(1))}</td><td>${esc(s.name)}</td><td>${esc(schedText(s) || '월~금')}</td>
     <td>${x?.nick ? `${esc(x.avatar || '')} <b>${esc(x.nick)}</b>` : x ? '<span class="muted">별명 정하는 중</span>' : '<span class="muted">아직 안 들어옴</span>'}</td><td>${score(x)}회</td><td>${pts(x)}</td>
     <td>${x?.nick ? `<button class="sub" data-pid="${esc(pid)}">별명 초기화</button>` : ''} <button class="sub" data-link="${esc(s.code)}">퀴즈 링크</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">명단에 모닝크루 학생이 없습니다.</td></tr>';
 }

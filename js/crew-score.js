@@ -25,8 +25,8 @@ export function compute(cfg, studs, now) {
   const rows = studs.map(s => {
     const days = s.days && s.days.length ? s.days : [1, 2, 3, 4, 5];
     const recs = s.recs || {};
-    // 수강 시작일 전 회차는 쉬는 날처럼 뺀다(cfg.starts: 게임 아이디 → {from, days})
-    const from = cfg.starts?.[s.id]?.from || '', on = d => days.includes(d.wd) && d.date >= from;
+    // 수강 시작일 전·미리 빠지기로 한 기간의 회차는 쉬는 날처럼 뺀다(cfg.starts: 게임 아이디 → {from, days, offs})
+    const from = cfg.starts?.[s.id]?.from || '', offs = cfg.starts?.[s.id]?.offs || [], on = d => days.includes(d.wd) && d.date >= from && !offs.some(o => d.date >= o.from && d.date <= o.to);
     const assigned = sched.filter(on), n = assigned.length;
     const pa = n ? cfg.attendTotal / n : 0, pc = n ? cfg.correctTotal / n : 0, ps = n ? cfg.speedTotal / n : 0;
     const r = { sid: s.id, nick: s.nick || '', avatar: s.avatar || '', days, daysLabel: daysLabel(days), assignedCount: n,

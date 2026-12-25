@@ -243,7 +243,7 @@ async function initUpload() {
       const st = rc ? `<b class="ok-t">✓ 제출 완료</b><div class="w">${esc(when(rc.at))}${isLate(t, rc.at) ? ' · 늦은 제출' : ''}</div>`
         : gd === 'done' || gd === 'late' ? `<b class="ok-t">✓ 채점 완료</b><div class="w">${gd === 'late' ? '늦은 제출' : '종이 OMR 등'}</div>`
         : gd === 'pre' ? '<span class="muted">– 수강 시작 전</span>'
-        : gd === 'off' ? '<span class="muted">– 수업 요일 아님</span>'
+        : gd === 'off' ? '<span class="muted">– 수업 없는 날</span>'
         : !LAST_REP ? `<span class="muted">사진 제출 없음<div class="w">종이로 낸 것은 확인 번호를 넣으면 보입니다</div></span>`
         : over ? '<span class="or">마감 지남 · 미제출</span>' : `<span class="muted">미제출${t.due ? `<div class="w">마감 ${esc(t.due.slice(5).replace('-', '/').replace('T', ' '))}</div>` : ''}</span>`;
       return `<tr><td>${esc(t.label)}<div class="w">${esc((t.date || '').slice(5).replace('-', '/'))} · ${t.n}문항</div></td><td class="n">${st}</td></tr>`;
@@ -472,7 +472,7 @@ function unionTypes(u) {
       ${weak.length ? `<div class="clin"><b>먼저 보완할 유형</b>${weak.map(w => `<p style="margin:6px 0 0"><span class="tag or">${esc(w.type)}</span> ${esc(w.tip)}</p>`).join('')}</div>` : ''}`;
 }
 // 출결·제출 한눈에: 주차마다 한 줄, 그 주 1회~주당 회차 칸 (아직 안 한 회차는 빈칸)
-function attGrid(grid, per, weeksN, word, group) {
+function attGrid(grid, per, weeksN, word, group, finish) {
   // 마감이 있는 과제는 리포트를 만든 때가 아니라 보는 지금을 기준으로 미제출을 정한다
   const st = c => (c.state !== 'miss' && c.state !== 'todo' ? c.state : c.id && RECEIPTS[c.id] ? 'pend' : c.due ? (isMissed(c.date, c.due) ? 'miss' : 'todo') : c.state);
   const unit = word === '출석' || group === '매운' ? '일' : '회';
@@ -492,11 +492,11 @@ function attGrid(grid, per, weeksN, word, group) {
     }
     gotAll += got; dueAll += due;
     const any = (grid || []).some(x => +x.week === w);
-    rows.push(`<div class="wrow${any ? '' : ' future'}"><span class="wl">${w}주차</span><div class="att" style="grid-template-columns:repeat(${per || 5},minmax(0,1fr))">${cells.join('')}</div><span class="wn">${due ? `${got}/${due}${unit}` : ''}</span></div>`);
+    rows.push(`<div class="wrow${any ? '' : ' future'}"><span class="wl">${w}주차</span><div class="att" style="grid-template-columns:repeat(${per || 5},minmax(0,1fr))">${cells.join('')}</div><span class="wn">${due ? `${got}/${due}${unit}` : ''}${finish?.weeks?.find(x => +x.week === w)?.state === 'done' ? '<br><span class="or">완주</span>' : ''}</span></div>`);
   }
   return `<h3 style="font-size:15px;margin:16px 0 0">${word} 한눈에 <span class="muted" style="font-weight:400">${gotAll}/${dueAll}${unit}${lateAll ? ` · 늦음 ${lateAll}` : ''}</span></h3>
     <div class="weeks">${rows.join('')}</div>
-    <p class="attkey">✓ ${word === '출석' ? '출석(시험 제출)' : '제출·채점'} · 제출 방금 올림(반영 대기) · 늦음 마감 뒤 · ✗ 미제출 · – ${(grid || []).some(x => x.pre) ? '수강 시작 전' : '수업 요일 아님'} · 빈칸 예정</p>`;
+    <p class="attkey">✓ ${word === '출석' ? '출석(시험 제출)' : '제출·채점'} · 제출 방금 올림(반영 대기) · 늦음 마감 뒤 · ✗ 미제출 · – ${(grid || []).some(x => x.pre) ? '수강 시작 전·수업 없는 날' : '수업 없는 날'} · 빈칸 예정</p>`;
 }
 
 function render(r) {
@@ -558,8 +558,9 @@ function render(r) {
       <div class="hexcard">${hexCardSVG(ps[0], r.name)}</div>
       ${ps.length > 1 ? `<details class="more"><summary>이전 분석표 ${ps.length - 1}개</summary>${ps.slice(1).map(p => `<div class="hexcard">${hexCardSVG(p, r.name)}</div>`).join('')}</details>` : ''}</section>`);
     parts.push(`<section class="sec">${head('모닝크루 · 매일 시험')}
-      <div class="kv"><div><div class="l">출석</div><div class="big">${m.attendance.took}<span style="font-size:16px">/${m.attendance.held}</span></div></div><div><div class="l">최근 시험</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div>${lt?.cls ? `<div><div class="l">최근 시험 반 평균</div><div class="big">${lt.cls.avg.toFixed(1)}<span style="font-size:16px">/${lt.total}</span></div></div><div><div class="l">최근 시험 최고점</div><div class="big">${lt.cls.top}<span style="font-size:16px">/${lt.total}</span></div></div>` : ''}</div>
-      ${attGrid(m.grid, m.per, m.weeksN, '출석')}
+      <div class="kv"><div><div class="l">출석</div><div class="big">${m.attendance.took}<span style="font-size:16px">/${m.attendance.held}</span></div></div>${m.finish?.ended ? `<div><div class="l">주차 완주율</div><div class="big">${m.finish.rate}<span style="font-size:16px">% (${m.finish.done}/${m.finish.ended}주)</span></div></div>` : ''}<div><div class="l">최근 시험</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div>${lt?.cls ? `<div><div class="l">최근 시험 반 평균</div><div class="big">${lt.cls.avg.toFixed(1)}<span style="font-size:16px">/${lt.total}</span></div></div><div><div class="l">최근 시험 최고점</div><div class="big">${lt.cls.top}<span style="font-size:16px">/${lt.total}</span></div></div>` : ''}</div>
+      ${attGrid(m.grid, m.per, m.weeksN, '출석', '', m.finish)}
+      ${m.sched ? `<p class="muted" style="margin:4px 0 0">수강 일정: ${esc(m.sched)} — 듣는 날에 모두 나오면 그 주는 완주입니다.</p>` : ''}
       ${chart(m.tests)}
       ${rounds(m.tests, '회차')}
       ${m.strong.length || m.weak.length ? `<p>${m.strong.map(t => `<span class="tag">강점 · ${esc(t)}</span>`).join('')}${m.weak.map(t => `<span class="tag or">약점 · ${esc(t)}</span>`).join('')}</p>` : ''}

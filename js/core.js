@@ -125,8 +125,22 @@ export function parseStart(f, now = new Date()) {
   const y = now.getFullYear();
   return [y - 1, y, y + 1].map(iso).filter(Boolean).sort((a, b) => Math.abs(new Date(a) - now) - Math.abs(new Date(b) - now))[0] || '';
 }
+// '1/4~1/8 제외' · '1/28~29 제외' · '1/28 제외' → {from, to}: 모닝크루에서 미리 빠지기로 한 기간(결석·완주에 세지 않는다). 없는 날짜면 ''
+export function parseOff(f, now = new Date()) {
+  const m = String(f || '').replace(/\s/g, '').match(/^((?:\d{4}[-./])?\d{1,2}[-./]\d{1,2})(?:~((?:\d{4}[-./])?(?:\d{1,2}[-./])?\d{1,2}))?제외$/);
+  if (!m) return null;
+  const from = parseStart(m[1] + '부터', now);
+  if (!from) return '';
+  if (!m[2]) return { from, to: from };
+  const to = parseStart((/[-./]/.test(m[2]) ? m[2] : `${from.slice(0, 7)}-${m[2]}`) + '부터', new Date(from + 'T00:00:00'));
+  return to && to >= from ? { from, to } : '';
+}
+export const inOff = (student, date) => (student.offs || []).some(o => date >= o.from && date <= o.to);
+// 모닝크루 수강 일정 한 줄: '월수금 · 1/11부터 · 1/4~1/8 제외' (월~금 전부면 '')
+const mdOf = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+export const schedText = s => [s.morningDays || '', s.start ? mdOf(s.start) + '부터' : '', ...(s.offs || []).map(o => (o.from === o.to ? mdOf(o.from) : `${mdOf(o.from)}~${mdOf(o.to)}`) + ' 제외')].filter(Boolean).join(' · ');
 export function attendsOn(student, date) {
-  if (beforeStart(student, date)) return false;
+  if (beforeStart(student, date) || inOff(student, date)) return false;
   const d = String(student.morningDays || '');
   if (!d || /월\s*~\s*금/.test(d)) return true;   // 비어 있으면 월~금
   return d.includes(weekdayKo(date));
@@ -210,6 +224,24 @@ export function weekSummary(grid, week, per) {
   const registered = cells.filter(c => c.state !== 'none' && c.state !== 'off').length;
   return { week, cells, done, due, registered, late: cells.filter(c => c.state === 'late').length };
 }
+// 모닝크루 주차 완주: 그 학생이 듣는 요일에 모두 나오면 완주. 듣는 날이 없는 주는 'off'로 빼고 완주율에 넣지 않는다.
+//  done 완주 · fail 빠진 날 있음 · open 진행 중 · off 수업 없음. 완주율 = 완주한 주 ÷ 끝난 주
+export function crewWeeks(student, tests, results, { now = new Date(), pend } = {}) {
+  const got = new Set(results.filter(r => r.code === student.code).map(r => r.testId)), today = localDate(now);
+  const ts = tests.filter(t => t.group === '모닝' && t.date && +t.week), weeks = [];
+  for (const w of [...new Set(ts.map(t => +t.week))].sort((a, b) => a - b)) {
+    const wt = ts.filter(t => +t.week === w), d0 = new Date(wt.map(t => t.date).sort()[0] + 'T00:00:00');
+    d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7);
+    const need = Array.from({ length: 5 }, (_, i) => localDate(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i))).filter(d => attendsOn(student, d));
+    const mine = wt.filter(t => attendsOn(student, t.date)), ok = t => got.has(t.id) || !!pend?.has(t.id), n = mine.filter(ok).length;
+    // 아직 등록 안 된 날이 남았으면 진행 중. 그 주 수업이 다 지났으면 등록된 회차만으로 정한다(휴강).
+    const over = !!need.length && today > need[need.length - 1];
+    const state = !need.length ? 'off' : mine.some(t => !ok(t) && isMissed(t.date, '', now)) ? 'fail' : n >= need.length || (over && n && n === mine.length) ? 'done' : 'open';
+    weeks.push({ week: w, state, got: n, need: over && mine.length ? mine.length : need.length });
+  }
+  const done = weeks.filter(x => x.state === 'done').length, ended = done + weeks.filter(x => x.state === 'fail').length;
+  return { weeks, done, ended, rate: ended ? Math.round(done / ended * 100) : null };
+}
 export function weeksOf(grid, group, settings) {
   const per = perWeekOf(group, settings), out = [];
   for (let w = 1; w <= WEEKS[group]; w++) out.push(weekSummary(grid, w, per));
@@ -243,6 +275,7 @@ export function buildReport(student, tests, results, st = {}, weekly = [], setti
     rep.morning = {
       grid: attendanceGrid(student, '모닝', tests, results), per: perWeekOf('모닝', settings), weeksN: WEEKS.모닝,
       attendance: { held: tests.filter(t => t.group === '모닝' && (attendsOn(student, t.date) || ent.some(e => e.t.id === t.id))).length, took: ent.length },
+      finish: crewWeeks(student, tests, results), sched: schedText(student),
       tests: ent.map(e => testRow(e, st)),
       types: tl, strong: strongOf(tl), weak: weakOf(tl),
       // 2주(또는 주차별·전체) 성적 분석표: 선생님이 '리포트에 올리기'를 누른 기간만
@@ -478,13 +511,15 @@ export function parseRoster(text, old = []) {
     let pin = (p[3] || '').replace(/\D/g, '');
     if (!pin && prev[code]?.pin && prev[code].name === (p[1] || '')) pin = prev[code].pin;
     if (pin && pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
-    let phone = '', en = '', days = '', grade = null, start = '';
+    let phone = '', en = '', days = '', grade = null, start = ''; const offs = [];
     for (const f of p.slice(4)) {
       if (!f) continue;
       const d = f.replace(/\D/g, '');
       const gm = f.replace(/\s/g, '').match(/^([1-9])등급$/);
-      const sd = parseStart(f);
-      if (sd) start = sd;
+      const sd = parseStart(f), of = parseOff(f);
+      if (of) offs.push(of);
+      else if (of === '') errs.push(`${i + 1}째 줄: 빠지는 기간 '${f}'`);
+      else if (sd) start = sd;
       else if (sd === '') errs.push(`${i + 1}째 줄: 수강 시작일 '${f}'`);
       else if (gm) grade = +gm[1];
       else if (/[A-Za-z]/.test(f)) en = f.replace(/[^A-Za-z\s-]/g, '').replace(/\s+/g, ' ').trim();
@@ -498,7 +533,7 @@ export function parseRoster(text, old = []) {
     if (out.some(s => s.code === code)) errs.push(`${i + 1}째 줄: 번호 ${code} 중복`);
     if (phone && out.some(s => s.phone === phone)) errs.push(`${i + 1}째 줄: 휴대폰 번호 중복(${out.find(s => s.phone === phone).name})`);
     const o = prev[code];
-    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, grade, ...(start ? { start } : {}), token: o?.token || newToken(), docId: o?.docId || '' });
+    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, grade, ...(start ? { start } : {}), ...(offs.length ? { offs } : {}), token: o?.token || newToken(), docId: o?.docId || '' });
   });
   return { students: out, errs };
 }
