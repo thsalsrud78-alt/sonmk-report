@@ -173,14 +173,18 @@ const testRow = ({ t, g, r }, st) => ({
 });
 
 // 출결·제출 한눈에: 회차마다 제출(제때/늦음)·미제출·해당 없음(모닝 요일 아님)·예정
+// 아직 안 낸 회차가 '미제출'인가: 마감을 넣은 과제는 마감이 지난 뒤부터, 마감이 없거나 모닝크루(그날 시험)는 날짜가 지난 뒤부터
+export function isMissed(date, due, now = new Date()) {
+  const d = due ? new Date(due) : null;
+  return d && !isNaN(d) ? now > d : (date || '') < localDate(now);
+}
 export function attendanceGrid(student, group, tests, results) {
-  const today = localDate();
   const mine = Object.fromEntries(results.filter(r => r.code === student.code).map(r => [r.testId, r]));
   const ts = tests.filter(t => t.group === group).sort(byWR);
   return ts.map(t => {
-    const r = mine[t.id];
-    let state = r ? (r.late ? 'late' : 'done') : group === '모닝' && !attendsOn(student, t.date) ? 'off' : (t.date || '') < today ? 'miss' : 'todo';
-    return { id: t.id, week: t.week || null, round: t.round || null, title: testName(t), date: t.date, state };
+    const r = mine[t.id], due = group === '모닝' ? '' : t.due || '';
+    let state = r ? (r.late ? 'late' : 'done') : group === '모닝' && !attendsOn(student, t.date) ? 'off' : isMissed(t.date, due) ? 'miss' : 'todo';
+    return { ...(due ? { due } : {}), id: t.id, week: t.week || null, round: t.round || null, title: testName(t), date: t.date, state };
   });
 }
 

@@ -112,7 +112,7 @@
 import { store, isDemo } from './js/store.js';
 import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
 import { litFromReceipt } from './js/store.js';
-import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions, roundLabel, MOCK_AREAS, AREA_NAME } from './js/core.js';
+import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions, roundLabel, isMissed, MOCK_AREAS, AREA_NAME } from './js/core.js';
 import { readOMR } from './js/omr-reader.js';
 import { Q, MAX_Q, sheetsFor } from './js/omr-layout.js';
 
@@ -453,7 +453,8 @@ function unionTypes(u) {
 }
 // 출결·제출 한눈에: 주차마다 한 줄, 그 주 1회~주당 회차 칸 (아직 안 한 회차는 빈칸)
 function attGrid(grid, per, weeksN, word, group) {
-  const st = c => ((c.state === 'miss' || c.state === 'todo') && c.id && RECEIPTS[c.id] ? 'pend' : c.state);
+  // 마감이 있는 과제는 리포트를 만든 때가 아니라 보는 지금을 기준으로 미제출을 정한다
+  const st = c => (c.state !== 'miss' && c.state !== 'todo' ? c.state : c.id && RECEIPTS[c.id] ? 'pend' : c.due ? (isMissed(c.date, c.due) ? 'miss' : 'todo') : c.state);
   const unit = word === '출석' || group === '매운' ? '일' : '회';
   const rows = [];
   let gotAll = 0, dueAll = 0, lateAll = 0;
