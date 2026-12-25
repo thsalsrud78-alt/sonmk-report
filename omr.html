@@ -47,7 +47,7 @@ function plan() {
   return { title: `빈 공용 답안지${s1 > 1 ? ` ${s0}~${s1}장` : ''}`, sheets };
 }
 
-function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
+function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '' }) {
   const off = (sheet - 1) * Q.count;
   const s = [];
   const t = (x, y, txt, size, opt = '') => s.push(`<text x="${x}" y="${y}" font-size="${size}" ${opt}>${txt}</text>`);
@@ -138,6 +138,8 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1 }) {
     for (let k = 0; k < 5; k++) { const [bx, by] = qBubble(n, k); bub(bx, by, k + 1, false); }
   }
   t(105, 280, '국어 손민경', 2.8, 'text-anchor="middle" fill="#777"');
+  // 줄 표시(배부용, 판독 칸과 떨어진 오른쪽 위 여백). 판독기는 읽지 않는다.
+  if (rowTag) { s.push(`<rect x="177" y="69" width="20" height="8" fill="none" stroke="#17171A" stroke-width="0.3"/>`); t(187, 74.6, rowTag, 3.6, 'text-anchor="middle" font-weight="800" fill="#17171A"'); }
   return `<svg class="sheet" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">${s.join('')}</svg>`;
 }
 

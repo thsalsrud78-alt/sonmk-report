@@ -22,6 +22,15 @@
   .zoom{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:8}
   .zoom img{max-width:96vw;max-height:94vh}
   .zoom.on{display:flex}
+  .zoom{overflow:auto}.zoom.big img{max-width:none;max-height:none;width:180vw}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:0;border-top:1.5px solid var(--ink);margin:10px 0}
+  .kpi div{padding:8px 10px;border-bottom:1px solid var(--rule)}.kpi b{display:block;font-size:22px;line-height:1.2}.kpi span{font-size:12.5px;color:var(--gray)}
+  .kpi .warnk b{color:var(--or)}
+  .st{display:inline-block;padding:1px 7px;font-size:12.5px;font-weight:700;border:1px solid var(--ink);white-space:nowrap}
+  .st.hold{background:var(--hl);border-color:var(--or);color:var(--or)}.st.ok{background:var(--ink);color:#fff}.st.same{color:var(--gray);border-color:var(--rule)}
+  .acts button{min-height:30px;padding:3px 9px;margin:2px 4px 2px 0;font-size:12.5px}
+  tr.skip td{opacity:.45}
+  .tiny{font-size:12.5px}
   a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}
   td.c{text-align:center;font-weight:700;min-width:2.2em}
   td.wk{text-align:center;min-width:5.4em}
@@ -61,6 +70,9 @@
       <button data-t="print">OMR 인쇄</button>
       <button data-t="clinic">클리닉 표</button>
       <button data-t="sheet">클리닉지</button>
+      <button data-t="notes">누적 오답</button>
+      <button data-t="send">문자 자료</button>
+      <button data-t="backup">백업·복구</button>
     </nav>
 
     <!-- 주간 안내·문자 -->
@@ -114,17 +126,26 @@
         <div class="grid2"><div><label for="reTest">시험</label><select id="reTest"></select></div><div><label for="reCode">학생 번호</label><input id="reCode" placeholder="예: 007"></div></div>
         <div class="row"><button class="sub" id="reOpen">다시 제출 허용</button><span class="muted" id="reMsg"></span></div>
       </details>
-      <h2 style="margin-top:24px">종이 OMR 한꺼번에 채점</h2>
-      <p class="muted">시험을 고르고 70장을 스캔한 PDF 한 파일을 그대로 올리면 됩니다. 확인이 필요한 줄만 주황색으로 보여 줍니다. 모닝크루는 빈칸·두 개 칠한 문항을 확인 없이 0점으로 처리합니다.</p>
-      <label for="gTest">시험 <span class="muted">— 회차가 인쇄된 OMR은 자동으로 맞춥니다. 여러 반·회차를 섞어 올려도 됩니다.</span></label>
+      <h2 style="margin-top:24px">종이 OMR 한꺼번에 채점 <span class="muted" style="font-size:14px;font-weight:400">— 쉬는 시간·수업 후</span></h2>
+      <p class="muted">시험 중·직후에는 아무것도 입력하지 않습니다. 걷은 OMR을 스캔(PDF)하거나 찍어서 한꺼번에 올리면, 정상 답안은 그대로 두고 <b>예외만</b> 보여 줍니다. 결시·누락은 0점으로 처리하지 않습니다. 같은 파일을 다시 올려도 같은 학생·회차는 한 건으로만 셉니다. 모닝크루는 빈칸·두 개 칠한 문항을 확인 없이 무응답(0점)으로 처리합니다.</p>
+      <label for="gTest">이번 시험 <span class="muted">— 고르면 그 반 명단과 대조해 결시·미제출을 셉니다. 다른 반·회차 OMR이 섞여도 그 시험으로 따로 처리합니다.</span></label>
       <select id="gTest"></select>
-      <label for="gFiles">OMR 사진·스캔 PDF (여러 장 한꺼번에)</label>
+      <label for="gFiles">OMR 스캔 PDF·사진 (여러 개 한꺼번에)</label>
       <input id="gFiles" type="file" accept="image/*,application/pdf" multiple>
       <div class="row"><button id="gRead">읽기</button><span class="muted" id="gProg"></span></div>
-      <div id="gState"></div>
-      <div class="scroll"><table id="gTable" class="only" hidden><thead><tr><th></th><th>확인 필요</th><th>OMR 이름 칸</th><th>명단 이름</th><th>맞음</th><th>답 (- = 빈칸)</th><th>휴대폰 (010 뒤)</th><th>시험</th></tr></thead><tbody></tbody></table></div>
-      <div class="row"><button id="gSave" hidden>채점 저장하고 리포트 갱신</button></div>
+      <div id="gBoard"></div>
+      <div class="row" id="gBar" hidden>
+        <label class="chip" style="display:flex"><input type="checkbox" id="gOnlyEx" checked> 예외만 보기</label>
+        <button class="sub" id="gAllBlank">무응답 모두 그대로 인정</button>
+        <button class="sub" id="gAllDupSame">답이 같은 중복 스캔 모두 하나로</button>
+      </div>
+      <div class="scroll"><table id="gTable" hidden><thead><tr><th>원본</th><th>OMR 이름 칸 · 명단</th><th>상태 · 예외 · 처리</th><th>답 (- = 무응답)</th><th>점수</th><th>휴대폰 (010 뒤)</th><th>시험</th></tr></thead><tbody></tbody></table></div>
+      <div class="row"><button id="gSave" hidden>확인된 답안 저장하고 리포트 갱신</button></div>
       <div id="gSum"></div>
+      <details style="margin-top:14px"><summary>보류함 · 결시 표시 · 재채점 · 변경 이력</summary>
+        <div class="grid2"><div><label for="hTest">시험</label><select id="hTest"></select></div><div><label>&nbsp;</label><div class="row" style="margin:6px 0"><button class="sub" id="hRegrade">재채점(리포트 갱신)</button></div></div></div>
+        <div id="hBox"></div>
+      </details>
       <h2 style="margin-top:28px">모닝크루 오늘 문자</h2>
       <p class="muted">채점을 저장하면 학생마다 점수·반 평균·최고점·리포트 링크가 든 문자가 만들어집니다. 반 평균과 최고점은 응시한 학생으로 자동 계산합니다(결석과 '표기 오류 0점' 제외).</p>
       <label for="dTest">회차</label><select id="dTest"></select>
@@ -147,6 +168,10 @@
       <div class="grid2">
         <div><label for="tWeek">주차</label><select id="tWeek"></select></div>
         <div><label for="tRound">회 <span class="muted" id="tRoundHint"></span></label><select id="tRound"></select></div>
+      </div>
+      <div class="grid2">
+        <div><label for="tBook">교재 <span class="muted">— 누적 오답·문자에 함께 나옵니다</span></label><input id="tBook" placeholder="예: 매운맛 주간지 · 상산 문학 워크북"></div>
+        <div><label for="tPts">배점 <span class="muted">— '20'이면 모두 20점, 문항 수만큼 쓰면 문항별. 비우면 1문항 1점</span></label><input id="tPts" placeholder="예) 20  또는  3 3 2 2 …"></div>
       </div>
       <label for="tTitle">시험 이름 <span class="muted">— 비우면 '○주차 ○회'. 교재 이름 등을 적어도 됩니다</span></label>
       <input id="tTitle" placeholder="예: 실모 7회 · 현대시 데일리 3">
@@ -280,8 +305,29 @@
         <option value="common">공용 (주차·회만 인쇄, 학생이 이름 쓰고 휴대폰 번호 칠함)</option>
         <option value="blank">빈 공용 (주차·회 없음)</option>
       </select>
+      <label for="pOrder">학생별 인쇄 순서</label>
+      <select id="pOrder">
+        <option value="student">학생별로 묶기 (학생1 1~5회 → 학생2 1~5회 …)</option>
+        <option value="round">회차별로 묶기 (1회 전체 학생 → 2회 전체 학생 …)</option>
+      </select>
       <div class="row"><a id="pOpen" class="btnlink" target="_blank" rel="noopener">인쇄 화면 열기</a><span class="muted" id="pInfo"></span></div>
       <p class="muted">미리보기 안에서는 인쇄가 막힐 수 있습니다. 실제 사이트 주소에서 열면 인쇄됩니다.</p>
+      <div class="sec">
+        <div class="sh"><span class="no">준비</span><h2>준비표 · 줄별 배부 (관에서 바로 출력)</h2></div>
+        <p class="muted">위에서 고른 반·주차·회로 준비표를 만듭니다. 프린터는 인쇄 창에서 그 관의 프린터를 고르세요(사이트가 프린터를 바꾸지는 않습니다). 학생별 OMR은 아래 줄 순서대로 나옵니다.</p>
+        <div class="grid2">
+          <div><label for="pHall">관·강의실</label><input id="pHall" placeholder="예: 2관 301호"></div>
+          <div><label for="pPrinter">그 관 프린터(메모)</label><input id="pPrinter" placeholder="예: 2관 교무실 복합기"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="pRows">줄별 인원 <span class="muted">— '10'이면 줄마다 10명, '10,10,12…'면 줄마다 따로</span></label><input id="pRows" value="10"></div>
+          <div><label for="pSpare">여분(시험지·공용 OMR 각각)</label><input id="pSpare" type="number" min="0" value="3"></div>
+        </div>
+        <label for="pOnly">다시 출력할 학생만 <span class="muted">— 비우면 전체. 예) 012, 030-035</span></label>
+        <input id="pOnly" placeholder="예) 012, 030-035">
+        <label class="chip" style="display:flex;margin-top:8px"><input type="checkbox" id="pRowTag" checked> 학생별 OMR 오른쪽 위에 줄 표시(예: 3줄-5) 넣기 — 판독 칸과 겹치지 않습니다</label>
+        <div class="row"><button id="pPrep">준비표 열기</button><span class="muted" id="pPrepInfo"></span></div>
+      </div>
     </section>
 
     <!-- 클리닉 표 -->
@@ -357,6 +403,59 @@
         <iframe id="csAnsFrame" title="정답·해설" style="position:absolute;width:800px;height:10px;left:-9999px" hidden></iframe>
       </div>
     </section>
+
+    <!-- 누적 오답 -->
+    <section data-p="notes" hidden>
+      <h1>누적 오답</h1>
+      <p class="muted">확정된 답안만 셉니다(확인 대기·보류·결시·미제출은 빼고 따로 표시). 답을 정정하거나 정답을 고치면 이 표와 아직 보내지 않은 문자 자료가 바로 다시 계산됩니다. 영역·유형은 시험 등록 때 유형을 넣은 문항만 집계하고, 오답 원인이나 태도는 추측하지 않습니다.</p>
+      <div class="grid2">
+        <div><label for="nGroup">반</label><select id="nGroup"></select></div>
+        <div><label for="nBook">교재</label><select id="nBook"></select></div>
+      </div>
+      <div class="sec"><div class="sh"><span class="no">01</span><h2>학생별</h2></div>
+        <div class="row"><button class="sub" id="nCsvStu">학생별 누적 CSV</button><button class="sub" id="nCsvWrong">전체 오답 목록 CSV</button></div>
+        <div class="scroll"><table id="nStu"><thead><tr><th>번호</th><th>이름</th><th>확정 회차</th><th>회차별 점수</th><th>누적 오답</th><th>반복 오답(근거 있는 유형)</th><th>빠진 회차</th></tr></thead><tbody></tbody></table></div>
+        <div id="nDetail"></div>
+      </div>
+      <div class="sec"><div class="sh"><span class="no">02</span><h2>문항별 정답률 · 선지 분포</h2></div>
+        <div class="grid2"><div><label for="nTest">시험</label><select id="nTest"></select></div><div><label>&nbsp;</label><div class="row" style="margin:6px 0"><button class="sub" id="nCsvItem">문항별 CSV</button></div></div></div>
+        <div class="scroll"><table id="nItem"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 문자 자료 (학부모 문자 도우미용 내보내기) -->
+    <section data-p="send" hidden>
+      <h1>문자 자료 <span class="muted" style="font-size:15px;font-weight:400">— 학부모 문자 도우미에 올릴 CSV</span></h1>
+      <p class="muted">확정된 자료만 <b>학생 코드</b> 기준으로 내보냅니다. 이름·연락처는 넣지 않습니다(연락처는 선생님 컴퓨터의 학부모 문자 도우미가 학생코드로 붙입니다). 이 사이트는 문자를 보내지 않습니다. 하루 최대 70건. 같은 학생·회차를 다시 내보내면 같은 발송ID가 나오고, 이미 접수·성공한 건은 다시 넣지 않습니다.</p>
+      <div class="grid2">
+        <div><label for="sGroup">반</label><select id="sGroup"></select></div>
+        <div><label for="sTest">회차</label><select id="sTest"></select></div>
+      </div>
+      <label for="sTask">확정된 복습 과제 <span class="muted">— 비우면 '수업 시간에 안내'</span></label>
+      <input id="sTask" placeholder="예: 틀린 문항 다시 풀기 + 클리닉지 3쪽, 금요일 수업 전까지">
+      <label for="sTpl">문안 틀 <span class="muted">— {학생이름}은 학부모 문자 도우미가 연락처표에서 채웁니다. 쓸 수 있는 칸: {날짜} {시험} {교재} {점수} {만점} {오답} {과제} {반}</span></label>
+      <textarea id="sTpl" rows="3"></textarea>
+      <div class="row"><button id="sBuild">미리 보기</button><button class="sub" id="sCsv" disabled>CSV 3개 내려받기 (안내대상 · 보류 · 발송결과대장)</button></div>
+      <div id="sPrev"></div>
+      <div class="sec"><div class="sh"><span class="no">결과</span><h2>발송 결과 대장 반영</h2></div>
+        <p class="muted">학부모 문자 도우미가 발송 뒤 내려 준 발송결과대장 CSV를 올리면 대장을 갱신합니다. 지금 버전과 다른 발송ID, 없는 ID는 반영하지 않고 알려 줍니다.</p>
+        <input id="sLedger" type="file" accept=".csv,text/csv">
+        <div class="row"><button class="sub" id="sApply">대장에 반영</button><span class="muted" id="sApplyMsg"></span></div>
+        <div class="scroll"><table id="sLog"><thead><tr><th>발송ID</th><th>학생코드</th><th>회차</th><th>상태</th><th>시각</th><th>이력</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 백업·복구 -->
+    <section data-p="backup" hidden>
+      <h1>백업 · 복구</h1>
+      <p class="muted">시험·명단·채점 결과·결시·보류·발송 대장·주간 안내·클리닉 은행을 파일 하나로 받습니다. <b>명단(이름·휴대폰)이 들어 있으니 선생님 컴퓨터에만 보관하고 저장소·메신저에 올리지 마세요.</b> 복구하기 전에 지금 상태를 자동으로 한 번 더 받아 둡니다.</p>
+      <div class="row"><button id="bkDown">지금 백업 받기</button><span class="muted" id="bkDownMsg"></span></div>
+      <label for="bkFile">복구할 백업 파일</label>
+      <input id="bkFile" type="file" accept=".json,application/json">
+      <div class="row"><button class="sub" id="bkCheck">백업 파일 확인</button></div>
+      <div id="bkInfo"></div>
+      <div class="row"><button class="warn" id="bkRestore" hidden>이 백업으로 복구</button></div>
+    </section>
   </div>
 </div>
 <div class="zoom" id="zoom"><img alt="OMR 원본"></div>
@@ -372,6 +471,7 @@ import { litFromReceipt } from './js/store.js';
 import { classStats, dailyText, smsBytes, attendsOn, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
+import { scoreOf, parsePointSpec, isConfirmed, rollCall, rollCount, rowIssues, rowState, batchSummary, studentNotes, reviewList, repeatedAreas, itemDistribution, buildSendPack, applyLedger, toCSV, parseCSV, makeBackup, checkBackup, scoreFingerprint, BACKUP_KEYS, DEFAULT_TEMPLATE, kidsOfGroup, testLabel } from './js/omr70.js';
 import { CREW_DEF, compute as crewCompute, nowInfo as crewNow } from './js/crew-score.js';
 
 const $ = id => document.getElementById(id);
@@ -383,7 +483,7 @@ async function copy(text) {
   catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
   toast('복사했습니다');
 }
-const S = { tests: [], roster: [], results: [], weekly: [], subs: [], settings: {}, db: null };
+const S = { tests: [], roster: [], results: [], weekly: [], subs: [], settings: {}, db: null, rolls: {}, holds: [], sendLog: [] };
 const groupLabel = g => (GROUPS.find(x => x.id === g) || {}).label || g;
 // 링크에는 학생 영어 이름이 들어간다: …/#s-kim-minji-토큰 (열 때는 맨 뒤 토큰만 본다)
 const linkFor = s => `${SITE_URL ? SITE_URL.replace(/\/?$/, '/') : new URL('index.html', location.href).href.replace(/index\.html$/, '')}#s-${nameSlug(s) ? nameSlug(s) + '-' : ''}${s.token}`;
@@ -406,13 +506,16 @@ const byPhone = p => (p ? S.roster.find(s => s.phone === p) : null);
   $('who').textContent = u?.email || '';
   $('app').hidden = false;
   await loadAll();
-  initTabs(); initWeekly(); initTests(); initRoster(); initGrade(); initDaily(); initClinic(); initSheet(); initAtt(); initPrint(); initAuto(); initHex(); initQuiz();
+  initTabs(); initWeekly(); initTests(); initRoster(); initGrade(); initDaily(); initClinic(); initSheet(); initAtt(); initPrint(); initAuto(); initHex(); initQuiz(); initNotes(); initSend(); initBackup();
 })();
 
 async function loadAll() {
   let banks;
   [S.tests, S.roster, S.results, S.weekly, S.subs, S.settings, banks] = await Promise.all([S.db.listTests(), S.db.getRoster(), S.db.listResults(), S.db.listWeekly(), S.db.listSubmissions(), S.db.getSettings(), S.db.listBanks()]);
   S.banks = Object.fromEntries(banks.map(b => [b.testId, b]));
+  // 방학 OMR 운영 기록: 결시(시험별) · 보류함 · 발송 대장
+  const [rolls, holds, log] = await Promise.all([S.db.listDocs('omrRoll'), S.db.listDocs('omrHold'), S.db.listDocs('sendLog')]);
+  S.rolls = Object.fromEntries(rolls.map(x => [x.id, x])); S.holds = holds; S.sendLog = log;
   const gb = document.querySelector('#tabs button[data-t=grade]');
   if (gb) gb.textContent = S.subs.length ? `OMR 채점 (${S.subs.length})` : 'OMR 채점';
   S.tests.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.title.localeCompare(a.title));
@@ -448,6 +551,9 @@ function initTabs() {
     if (b.dataset.t === 'grade') renderDaily();
     if (b.dataset.t === 'clinic') renderClinic();
     if (b.dataset.t === 'sheet') renderSheetTab();
+    if (b.dataset.t === 'notes') renderNotes();
+    if (b.dataset.t === 'send') fillSend(true);
+    if (b.dataset.t === 'grade') renderHolds();
     if (b.dataset.t === 'att') renderAtt();
     if (b.dataset.t === 'hex') renderHex();
     if (b.dataset.t === 'quiz') renderQuiz();
@@ -612,7 +718,7 @@ function initTests() {
   const hint = () => { const g = $('tGroup').value; fillWR(g); $('tRoundHint').textContent = `— 주당 ${perWeekOf(g, S.settings)}회 · ${WEEKS[g]}주차`; if (!editing) { const [w, r] = nextSlot(g); $('tWeek').value = w; $('tRound').value = r; } $('tTypesHint').textContent = { 상산: '— 문학 유형별 분석에 필요합니다', 연합: '— 영역(독서·문학) 분석에 씁니다', 모닝: '— 강점·약점 분석에 씁니다', 매운: '— 육각형(화작·문법·비문학·문학)과 부족한 영역 분석에 꼭 필요합니다' }[$('tGroup').value]; mockBox(); };
   const mockBox = () => { $('tMockBox').hidden = !($('tGroup').value === '매운' && $('tRound').value === '1'); };
   $('tGroup').onchange = hint; $('tRound').onchange = mockBox; hint();
-  $('tNew').onclick = () => { editing = null; autoSrc = null; ['tTitle', 'tAns', 'tTypes', 'tDiffs', 'tDue', 'tPoints', 'tCuts'].forEach(i => { $(i).value = ''; }); $('tOpen').checked = true; hint(); $('tDate').value = today(); $('tMsg').textContent = ''; };
+  $('tNew').onclick = () => { editing = null; autoSrc = null; ['tTitle', 'tBook', 'tPts', 'tAns', 'tTypes', 'tDiffs', 'tDue', 'tPoints', 'tCuts'].forEach(i => { $(i).value = ''; }); $('tOpen').checked = true; hint(); $('tDate').value = today(); $('tMsg').textContent = ''; };
   $('tSave').onclick = saveTest;
   $('tList').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -628,6 +734,8 @@ function initTests() {
       const pts = t.points || [];
       $('tPoints').value = pts.length ? (pts.every(v => v === 2 || v === 3) ? pts.map((v, i) => (v === 3 ? i + 1 : 0)).filter(Boolean).join(', ') : pts.join(' ')) : '';
       $('tCuts').value = (t.cuts || []).join(' '); mockBox();
+      $('tBook').value = t.book || '';
+      $('tPts').value = !mockOf(t) && pts.length ? (pts.every(v => v === pts[0]) ? String(pts[0]) : pts.join(' ')) : '';
       window.scrollTo(0, 0);
     } else if (b.dataset.a === 'del') {
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '지우기'; }, 3000); return; }
@@ -641,6 +749,7 @@ function renderTests() {
   $('tList').querySelector('tbody').innerHTML = S.tests.slice().sort((a, b) => a.group.localeCompare(b.group) || (+a.week || 0) - (+b.week || 0) || (+a.round || 0) - (+b.round || 0)).map(t => `<tr><td>${esc(groupLabel(t.group))}</td><td>${esc(t.date)}</td><td><b>${esc(testName(t))}</b>${t.kind === 'quiz' ? ' <span class="muted">(OX 퀴즈)</span>' : ''} ${t.title && t.title !== testName(t) ? `<span class="muted">${esc(t.title)}</span>` : ''}</td><td>${t.answers.length}</td><td>${S.results.filter(r => r.testId === t.id).length}</td>
     <td><button class="sub" data-a="edit" data-id="${esc(t.id)}">고치기</button> <button class="warn" data-a="del" data-id="${esc(t.id)}">지우기</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">아직 없습니다.</td></tr>';
 }
+const mockOf = t => t.group === '매운' && +t.round === 1;
 async function saveTest() {
   const msg = $('tMsg'); msg.className = 'msg err';
   const group = $('tGroup').value, date = $('tDate').value, week = +$('tWeek').value || 0, round = +$('tRound').value || 0;
@@ -658,10 +767,13 @@ async function saveTest() {
   const diffs = parseDiffs($('tDiffs').value.replace(/-/g, ' '), answers.length);
   const id = editing || `${group}_${week}_${round}`;
   const mock = group === '매운' && round === 1;
-  const points = mock ? parsePoints($('tPoints').value, answers.length) : [], cuts = mock ? parseCuts($('tCuts').value) : [];
+  const gpts = parsePointSpec($('tPts').value, answers.length);
+  if (!mock && gpts === null) { msg.textContent = `배점은 숫자 하나(모두 같은 점수)나 문항 수(${answers.length}개)만큼 쓰세요.`; return; }
+  const points = mock ? parsePoints($('tPoints').value, answers.length) : gpts, cuts = mock ? parseCuts($('tCuts').value) : [];
+  const book = $('tBook').value.trim();
   if (cuts.some((c, i) => i && c >= cuts[i - 1])) { msg.textContent = '등급컷은 1등급부터 높은 점수 → 낮은 점수 순서로 쓰세요. 예) 92 85 76 64'; return; }
   const maxPts = points.reduce((a, b) => a + b, 0);
-  await S.db.saveTest({ id, group, week, round, title, date, answers, types, diffs, ox, due: $('tDue').value || '', open: $('tOpen').checked, ...(mock ? { points, cuts } : {}), ...(autoSrc ? { src: autoSrc } : {}) });
+  await S.db.saveTest({ id, group, week, round, title, date, answers, types, diffs, ox, due: $('tDue').value || '', open: $('tOpen').checked, ...(book ? { book } : {}), ...(mock ? { points, cuts } : points.length ? { points } : {}), ...(autoSrc ? { src: autoSrc } : {}) });
   await loadAll(); renderTests(); fillTestSelect(); await publishPublic(S.tests.filter(t => t.id === id));
   if (S.results.some(r => r.testId === id)) await rebuildReports();
   editing = id;
@@ -802,7 +914,9 @@ function renderRoster() {
 let rows = [], gEmpty = 0, gOnly = true;
 function fillTestSelect() {
   $('reTest').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(t.title)} · ${esc(t.date)}</option>`).join('');
-  $('gTest').innerHTML = '<option value="">OMR에 인쇄된 반·회차로 자동</option>' + S.tests.map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(testName(t))} · ${esc(t.date)} (${t.answers.length}문항)</option>`).join('');
+  const keep = $('gTest').value;
+  $('gTest').innerHTML = '<option value="">고르지 않음 — OMR에 인쇄된 반·회차로 자동(명단 대조 없음)</option>' + S.tests.filter(t => t.kind !== 'quiz').map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(testLabel(t))} · ${esc(t.date)} (${t.answers.length}문항)</option>`).join('');
+  if ([...$('gTest').options].some(o => o.value === keep)) $('gTest').value = keep;
 }
 const testOf = r => S.tests.find(t => t.id === r.testId);
 let pdfjs = null;
@@ -899,200 +1013,248 @@ function initGrade() {
   renderSubs();
   $('subGo').onclick = processSubs;
   $('subTable').addEventListener('click', e => { const im = e.target.closest('img'); if (im) { $('zoom').querySelector('img').src = im.src; $('zoom').classList.add('on'); } });
-  $('gRead').onclick = async () => {
-    const fixed = S.tests.find(t => t.id === $('gTest').value);
-    const files = [...$('gFiles').files];
-    if (!S.tests.length) { toast('먼저 시험을 등록하세요'); return; }
-    if (!files.length) { toast('OMR 사진이나 스캔 PDF를 고르세요'); return; }
-    for (const r of rows) (r.thumbs || [r.thumb]).forEach(u => u && URL.revokeObjectURL(u));
-    rows = []; gEmpty = 0; $('gSum').innerHTML = ''; $('gState').innerHTML = ''; $('gRead').disabled = true; $('gSave').hidden = true;
-    let k = 0;
-    try {
-      for (const f of files) {
-        try {
-          for await (const pg of pagesOf(f)) {
-            $('gProg').textContent = `읽는 중… ${++k}장${pg.total && files.length === 1 ? ` / ${pg.total}장` : ''}`;
-            await new Promise(r => setTimeout(r, 0));
-            if (pg.err) { rows.push({ name: pg.name, err: pg.err, testId: fixed?.id || '' }); continue; }
-            const img = pg.canvas.getContext('2d').getImageData(0, 0, pg.canvas.width, pg.canvas.height);
-            const r = readOMR(img, MAX_Q);
-            if (!r.ok && isEmptyPage(img)) { gEmpty++; continue; }
-            const thumb = await blobURL(pg.canvas);
-            if (!r.ok) { rows.push({ name: pg.name, thumb, err: r.error, testId: fixed?.id || '' }); continue; }
-            // 네 모서리 모양이 찌그러졌고 인쇄된 시험 코드나 번호도 안 보이면 모서리를 잘못 잡은 것이다. 엉뚱한 답을 만들지 않는다.
-            if (r.skewed && (!r.exam || !r.phone)) { rows.push({ name: pg.name, thumb, err: '모서리 검은 네모가 가려졌거나 접혀 읽지 못함', testId: fixed?.id || '' }); continue; }
-            // 시험: 인쇄된 반·회차가 먼저, 없으면 위에서 고른 시험. 학생: OMR에 칠한(또는 인쇄된) 휴대폰 번호로 찾는다.
-            const auto = r.exam ? findTest(S.tests, r.exam.group, r.exam.week, r.exam.round) : null;
-            const t = auto || (r.exam ? null : fixed);
-            if (t && r.offset >= t.answers.length) { rows.push({ name: pg.name, thumb, testId: t.id, err: `${r.sheet}장 답안지인데 ${testName(t)}은(는) ${t.answers.length}문항이라 ${sheetsFor(t.answers.length)}장까지만 있습니다` }); continue; }
-            rows.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map), exam: r.exam, testId: t?.id || '', phone: r.phone || '', code: byPhone(r.phone)?.code || '', idFlag: r.idFlag || !r.phone || r.sheetFlag,
-              sheet: r.sheet, offset: r.offset, answers: t ? r.answers.slice(0, t.answers.length - r.offset) : r.answers, flags: (r.flags || []).filter(x => !t || x.n <= t.answers.length) });
-          }
-        } catch (e) { rows.push({ name: f.name, err: '파일을 열지 못했습니다' }); }
-      }
-      rows = mergeSheets(rows);
-      const one = [...new Set(rows.filter(r => !r.err && r.testId).map(r => r.testId))];   // 못 읽은 답안도 같은 묶음의 시험으로
-      if (one.length === 1) for (const r of rows) if (r.err) r.testId = one[0];
-      $('gProg').textContent = `${k}장 읽음`;
-    } finally { $('gRead').disabled = false; }
-    gOnly = true; renderGrade();
-  };
-  $('gState').onchange = e => { if (e.target.id === 'gAll') { gOnly = !e.target.checked; $('gTable').classList.toggle('only', gOnly); } };
+  $('gRead').onclick = readBatch;
   $('gTable').addEventListener('input', e => {
-    if (e.target.tagName === 'SELECT') return;   // 고르기 칸은 change에서
-    const i = +e.target.dataset.i;
-    if (e.target.dataset.f === 'phone') { const d = e.target.value.replace(/\D/g, ''); rows[i].phone = d.length >= 8 ? d.slice(-8) : d; rows[i].code = byPhone(rows[i].phone)?.code || ''; rows[i].idOk = true; }
-    if (e.target.dataset.f === 'ans') { rows[i].answers = parseAnswers(e.target.value.replace(/\s/g, '')); rows[i].edited = true; }
+    const i = +e.target.dataset.i; if (Number.isNaN(i)) return;
+    if (e.target.dataset.f === 'phone') { const d = e.target.value.replace(/\D/g, ''); rows[i].phone = d.length >= 8 ? d.slice(-8) : d; rows[i].code = byPhone(rows[i].phone)?.code || ''; rows[i].edited = true; }
+    if (e.target.dataset.f === 'ans') { rows[i].answers = parseAnswers(e.target.value.replace(/\s/g, '')); rows[i].edited = true; rows[i].ansEdited = true; }
     renderGrade(i, e.target.dataset.f);
   });
   $('gTable').addEventListener('change', e => {
-    const i = +e.target.dataset.i;
-    if (e.target.dataset.f === 'who') { rows[i].code = e.target.value; rows[i].phone = S.roster.find(s => s.code === e.target.value)?.phone || ''; rows[i].idOk = true; renderGrade(); }
-    if (e.target.dataset.f === 'test') {
-      const t = S.tests.find(x => x.id === e.target.value); rows[i].testId = e.target.value;
-      if (t && rows[i].answers) rows[i].answers = rows[i].answers.slice(0, t.answers.length);
-      renderGrade();
-    }
+    const i = +e.target.dataset.i; if (Number.isNaN(i)) return;
+    if (e.target.dataset.f === 'test') { rows[i].testId = e.target.value; rows[i].edited = true; }
+    if (e.target.dataset.f === 'who') { const st = S.roster.find(s => s.code === e.target.value); if (st) { rows[i].code = st.code; rows[i].phone = st.phone || ''; rows[i].edited = true; } }
+    renderGrade();
   });
   $('gTable').addEventListener('click', e => {
-    const b = e.target.closest('button[data-void]'); if (!b) return;
-    const r = rows[+b.dataset.void]; r.void = !r.void; renderGrade();
+    const im = e.target.closest('img.thumb'); if (im) { $('zoom').querySelector('img').src = im.src; $('zoom').classList.add('on'); return; }
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const r = rows[+b.dataset.i], a = b.dataset.a;
+    r.ok = r.ok || {};
+    if (a === 'ok') b.dataset.k.split(',').forEach(k => { r.ok[k] = true; });
+    if (a === 'skip') r.skip = !r.skip;
+    if (a === 'void') { r.void = !r.void; if (r.void && !r.testId) r.testId = sessionTest()?.id || ''; }
+    if (a === 'pick') {           // 중복 장 중 하나 고르기
+      const t = testOf(r), [sh, v] = b.dataset.v.split(':').map(Number), arr = r.variants[sh][v];
+      arr.forEach((x, j) => { r.answers[(sh - 1) * 45 + j] = x; });
+      r.ok.dup = true; r.picked = `${sh}장 ${v + 1}번째`;
+    }
+    r.log = [...(r.log || []), { at: new Date().toISOString(), a, k: b.dataset.k || b.dataset.v || '' }];
+    renderGrade();
   });
-  $('gTable').addEventListener('click', e => { const im = e.target.closest('img.thumb'); if (im) { $('zoom').querySelector('img').src = im.src; $('zoom').classList.add('on'); } });
-  $('zoom').onclick = () => $('zoom').classList.remove('on');
+  $('gOnlyEx').onchange = () => renderGrade();
+  $('gAllBlank').onclick = () => { rows.forEach(r => { if ((r.flags || []).some(f => f.kind === 'blank')) { r.ok = { ...(r.ok || {}), blank: true }; } }); renderGrade(); };
+  $('gAllDupSame').onclick = () => { rows.forEach(r => { if ((r.dup || []).length && r.dupSame) r.ok = { ...(r.ok || {}), dup: true }; }); renderGrade(); };
+  $('gTest').onchange = () => { renderBoard(); renderGrade(); };
+  $('gBoard').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-absent]'); if (!b) return;
+    const t = sessionTest(); if (!t) return;
+    const roll = S.rolls[t.id] || { id: t.id, testId: t.id, absent: [] }, set = new Set(roll.absent || []);
+    if (set.has(b.dataset.absent)) set.delete(b.dataset.absent); else set.add(b.dataset.absent);
+    const doc = { id: t.id, testId: t.id, absent: [...set].sort(), at: new Date().toISOString() };
+    await S.db.saveDocs('omrRoll', [doc]); S.rolls[t.id] = doc; renderBoard();
+  });
+  $('zoom').onclick = e => { if (e.target.tagName === 'IMG' && !$('zoom').classList.contains('big')) { $('zoom').classList.add('big'); return; } $('zoom').classList.remove('on', 'big'); };
   $('gSave').onclick = saveGrades;
+  $('hTest').onchange = renderHolds;
+  $('hRegrade').onclick = async () => {
+    const t = S.tests.find(x => x.id === $('hTest').value); if (!t) return;
+    const codes = new Set(S.results.filter(r => r.testId === t.id).map(r => r.code));
+    const n = await rebuildReports(codes);
+    toast(`재채점: ${codes.size}명 점수를 지금 정답으로 다시 계산 · 리포트 ${n}개 갱신`); renderHolds();
+  };
+  $('hBox').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-hdel]'); if (!b) return;
+    await S.db.deleteDocs('omrHold', [b.dataset.hdel]); S.holds = S.holds.filter(h => h.id !== b.dataset.hdel); renderHolds(); renderBoard();
+  });
 }
-// 여러 장 OMR: 같은 시험·같은 학생의 장들을 한 줄로 합친다 (45문항 이하 시험은 한 장 그대로)
+const sessionTest = () => S.tests.find(t => t.id === $('gTest').value) || null;
+const gctx = () => ({ tests: S.tests, roster: S.roster, results: S.results, rows, session: sessionTest() });
+async function readBatch() {
+  const fixed = sessionTest();
+  const files = [...$('gFiles').files];
+  if (!S.tests.length) { toast('먼저 시험을 등록하세요'); return; }
+  if (!files.length) { toast('OMR 스캔 PDF나 사진을 고르세요'); return; }
+  for (const r of rows) (r.thumbs || [r.thumb]).forEach(u => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
+  const raw = []; $('gSum').innerHTML = ''; $('gRead').disabled = true; gEmpty = 0;
+  let k = 0;
+  const t0 = performance.now();
+  try {
+    for (const f of files) {
+      try {
+        // 한 장씩 꺼내 읽고 버린다(70장 PDF를 한꺼번에 메모리에 올리지 않는다)
+        for await (const pg of pagesOf(f)) {
+          $('gProg').textContent = `읽는 중… ${++k}장${pg.total && files.length === 1 ? ` / ${pg.total}장` : ''}`;
+          await new Promise(r => setTimeout(r, 0));
+          if (pg.err) { raw.push({ name: pg.name, err: pg.err, testId: fixed?.id || '' }); continue; }
+          const img = pg.canvas.getContext('2d').getImageData(0, 0, pg.canvas.width, pg.canvas.height);
+          const r = readOMR(img, MAX_Q);
+          if (!r.ok && isEmptyPage(img)) { gEmpty++; k--; continue; }   // 양면 스캔 뒷면 같은 빈 쪽
+          const thumb = await blobURL(pg.canvas);
+          if (!r.ok) { raw.push({ name: pg.name, thumb, err: r.error, testId: fixed?.id || '' }); continue; }
+          // 네 모서리 모양이 찌그러졌고 인쇄된 시험 코드나 번호도 안 보이면 모서리를 잘못 잡은 것이다. 엉뚱한 답을 만들지 않는다.
+          if (r.skewed && (!r.exam || !r.phone)) { raw.push({ name: pg.name, thumb, err: '모서리 검은 네모가 가려졌거나 접혀 읽지 못함', testId: fixed?.id || '' }); continue; }
+          // 시험: 인쇄된 반·회차가 먼저, 없으면 위에서 고른 시험. 학생: OMR에 칠한(또는 인쇄된) 휴대폰 번호로 찾는다.
+          const auto = r.exam ? findTest(S.tests, r.exam.group, r.exam.week, r.exam.round) : null;
+          const t = auto || (r.exam ? null : fixed);
+          if (t && r.offset >= t.answers.length) { raw.push({ name: pg.name, thumb, testId: t.id, err: `${r.sheet}장 답안지인데 ${testName(t)}은(는) ${t.answers.length}문항이라 ${sheetsFor(t.answers.length)}장까지만 있습니다` }); continue; }
+          raw.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map), exam: r.exam, testId: t?.id || '', phone: r.phone || '', code: byPhone(r.phone)?.code || '', idFlag: r.idFlag || !r.phone || r.sheetFlag,
+            sheet: r.sheet, offset: r.offset, answers: t ? r.answers.slice(0, t.answers.length - r.offset) : r.answers, flags: (r.flags || []).filter(x => !t || x.n <= t.answers.length) });
+        }
+      } catch (e) { raw.push({ name: f.name, err: '파일을 열지 못했습니다' }); }
+    }
+    rows = mergeSheets(raw);
+    const one = [...new Set(rows.filter(r => !r.err && r.testId).map(r => r.testId))];   // 못 읽은 답안도 같은 묶음의 시험으로
+    if (one.length === 1) for (const r of rows) if (r.err && !r.testId) r.testId = one[0];
+    $('gProg').textContent = `${k}장 읽음${gEmpty ? ` · 빈 쪽 ${gEmpty}장 건너뜀` : ''} · ${((performance.now() - t0) / 1000).toFixed(1)}초`;
+  } finally { $('gRead').disabled = false; }
+  renderBoard(); renderGrade();
+}
+// 여러 장 OMR: 같은 시험·같은 학생의 장들을 한 줄로 합친다. 같은 장이 두 번 나오면 답이 같은지 따로 기록한다.
 function mergeSheets(raw) {
   const out = [], by = {};
   for (const x of raw) {
-    if (x.err) { out.push(x); continue; }
+    if (x.err) { out.push({ ...x, names: [x.name], thumbs: [x.thumb].filter(Boolean) }); continue; }
     const t = S.tests.find(y => y.id === x.testId), key = t && x.code ? `${x.testId}|${x.code}` : null;
     let row = key ? by[key] : null;
-    // 같은 번호로 같은 장이 또 나오면 합치지 않는다(다른 학생이 번호를 잘못 칠한 것일 수 있다)
-    if (row && row.sheets.includes(x.sheet)) row = null;
+    // 같은 번호로 같은 장이 또 나왔는데 답이 다르면 합치지 않는다(다른 학생이 번호를 잘못 칠한 것일 수 있다 — 두 줄로 두고 학생을 고르게 한다).
+    // 답이 같으면 같은 장을 두 번 스캔한 것이다.
+    if (row && row.sheets.includes(x.sheet) && JSON.stringify(row.variants[x.sheet][0]) !== JSON.stringify(x.answers)) row = null;
     if (!row) {
-      row = { ...x, names: [], thumbs: [], nameImgs: [], sheets: [], dup: [], flags: [], answers: t ? Array(t.answers.length).fill(null) : [] };
+      row = { ...x, names: [], thumbs: [], nameImgs: [], sheets: [], dup: [], dupSame: true, variants: {}, flags: [], ok: {}, answers: t ? Array(t.answers.length).fill(null) : [] };
       if (key && !by[key]) by[key] = row; out.push(row);
     }
-    if (row.sheets.includes(x.sheet)) row.dup.push(x.sheet); else row.sheets.push(x.sheet);
+    (row.variants[x.sheet] = row.variants[x.sheet] || []).push(x.answers);
+    if (row.sheets.includes(x.sheet)) {
+      row.dup.push(x.sheet);
+      if (JSON.stringify(row.variants[x.sheet][0]) !== JSON.stringify(x.answers)) row.dupSame = false;
+    } else {
+      row.sheets.push(x.sheet);
+      x.answers.forEach((a, i) => { row.answers[x.offset + i] = a; });
+      row.flags.push(...(x.flags || []));
+    }
     row.sheets.sort((a, b) => a - b);
     row.names.push(x.name); row.thumbs.push(x.thumb); if (x.nameImg) row.nameImgs.push(x.nameImg);
-    row.idFlag = row.idFlag || x.idFlag; row.flags.push(...(x.flags || []));
-    x.answers.forEach((a, i) => { row.answers[x.offset + i] = a; });
+    row.idFlag = row.idFlag || x.idFlag;
     row.name = row.names.join(', '); row.thumb = row.thumbs[0]; row.nameImg = row.nameImgs[0];
   }
   return out;
 }
-// 기계가 못 읽은 문항(빈칸·두 개 칠함). 점수는 언제나 0점이고, 모닝크루는 확인 줄에 넣지 않는다.
-const flagsIn = (r, test) => (r.flags || []).filter(f => !test || f.n <= test.answers.length);
-const lostItems = r => (r.edited ? [] : flagsIn(r, testOf(r)).filter(f => f.kind !== 'weak'));
-// 절반 넘게 비었거나 흐리면 컴퓨터용 사인펜이 아닐 수 있다
-function looksVoid(r) { const t = testOf(r); return !r.err && !r.edited && !!t && flagsIn(r, t).length > t.answers.length / 2; }
-const twice = r => !!r.code && rows.filter(x => x.code === r.code && x.testId === r.testId).length > 1;
-const alreadyIn = r => S.results.some(x => x.testId === r.testId && x.code === r.code);
-function rowProblems(r) {
-  const test = testOf(r), p = [];
-  if (r.err) {
-    if (!r.void) return [`${r.err} — 다시 스캔하거나, 학생 표기 문제면 0점 처리`];
-    if (!test) p.push('시험을 고르세요');
-    if (!r.code) p.push('학생을 고르세요');
-    if (twice(r)) p.push('같은 학생이 두 줄');
-    if (test && r.code && alreadyIn(r)) p.push('이미 채점됨(덮어씀)');
-    return p;
+// 위쪽 요약판: 장 수와 학생 수를 나눠 보여 주고, 이번 시험 명단과 대조(결시·미제출)
+function renderBoard() {
+  const t = sessionTest();
+  if (!rows.length && !t) { $('gBoard').innerHTML = ''; return; }
+  const sm = rows.length ? batchSummary(rows, gctx()) : null;
+  const k = (n, label, warn) => `<div class="${warn && n ? 'warnk' : ''}"><b>${n}</b><span>${label}</span></div>`;
+  let html = sm ? `<div class="kpi">${k(sm.pages, '스캔 페이지')}${k(sm.unread, '판독 불가 장', 1)}${k(sm.sheets, t ? '이 시험 답안 장' : '답안 장')}${k(sm.students, '고유 학생')}${k(sm.toSave, '저장할 학생')}${k(sm.same, '이미 같은 답(건너뜀)')}${k(sm.hold, '검토 보류', 1)}${k(sm.dup, '중복', 1)}${k(sm.unknown, '학생 식별 불명', 1)}${k(sm.missingPage, '누락 페이지', 1)}${k(sm.otherTest, '다른 반·회차', 1)}${k(sm.weak, '흐림 있는 학생', 1)}${k(sm.double, '이중 마킹 있는 학생', 1)}${k(sm.blank, '무응답 있는 학생', 1)}${k(sm.storedDiff, '저장된 답과 다름', 1)}</div>` : '';
+  if (t) {
+    const present = new Set(rows.filter(r => !r.err && r.testId === t.id && r.code && !r.skip).map(r => r.code));
+    const roll = rollCall(t, S.roster, S.results, S.rolls[t.id] || {}, S.holds);
+    const c = rollCount(roll);
+    const miss = roll.filter(x => x.status === '미제출' && !present.has(x.code));
+    const abs = roll.filter(x => x.status === '결시');
+    html += `<div class="sec" style="margin-top:6px"><div class="sh"><span class="no">명단</span><h2>${esc(GROUP_LABEL[t.group])} ${esc(testLabel(t))} · 학생 ${c.학생}명</h2></div>
+      <p class="tiny">저장된 기록 기준 — 확정 <b>${c.확정}</b> · 확인 대기 <b>${c['확인 대기']}</b> · 보류 <b>${c.보류}</b> · 결시 <b>${c.결시}</b> · 미제출 <b>${c.미제출}</b>${rows.length ? ` · 지금 읽은 답안에 있는 학생 ${present.size}명` : ''}</p>
+      ${miss.length && sm && sm.unknown ? `<p class="tiny or"><b>학생 식별 불명 답안 ${sm.unknown}장이 있습니다.</b> 아래 ‘답안 없음’ 학생 중 한 명의 답안일 수 있으니, 결시 표시 전에 표에서 그 답안의 학생부터 고르세요.</p>` : ''}
+      ${miss.length ? `<p class="tiny"><b class="or">답안 없음 ${miss.length}명</b> — 결시면 눌러 표시(0점 아님), 아니면 답안 누락이니 OMR을 찾아 다시 스캔: ${miss.map(x => `<button class="sub" data-absent="${esc(x.code)}" style="min-height:28px;padding:2px 8px;margin:2px">${esc(x.code)} ${esc(x.s.name)} · 결시</button>`).join('')}</p>` : ''}
+      ${abs.length ? `<p class="tiny">결시 ${abs.length}명: ${abs.map(x => `<button class="sub" data-absent="${esc(x.code)}" style="min-height:28px;padding:2px 8px;margin:2px">${esc(x.code)} ${esc(x.s.name)} · 결시 취소</button>`).join('')}</p>` : ''}</div>`;
   }
-  if (!test) p.push(r.exam ? `${GROUP_LABEL[r.exam.group]} ${r.exam.week}주차 ${r.exam.round}회가 아직 등록되지 않음` : '시험을 고르세요');
-  const st = S.roster.find(s => s.code === r.code);
-  if (!r.phone || r.phone.length !== 8) p.push('휴대폰 번호를 못 읽음 — 이름 칸 보고 학생을 고르세요');
-  else if (!st) p.push('명단에 없는 휴대폰 번호');
-  else if (test && !st.classes.some(c => GROUP_OF[c] === test.group)) p.push('이 반 학생이 아님');
-  else if (r.idFlag && !r.idOk) p.push('휴대폰 번호 흐림 — 이름 칸과 맞는지 확인');
-  if (twice(r)) p.push('같은 학생이 두 줄 — 이름 칸 보고 학생을 고르세요');
-  if (test && r.code && alreadyIn(r)) p.push('이미 채점됨(덮어씀)');
-  if (test && r.sheets && sheetsFor(test.answers.length) > 1) {
-    const miss = Array.from({ length: sheetsFor(test.answers.length) }, (_, k) => k + 1).filter(k => !r.sheets.includes(k));
-    if (miss.length) p.push(`${miss.join('·')}장 없음`);
-  }
-  if (r.dup && r.dup.length) p.push(`${r.dup.join('·')}장이 두 번`);
-  if (r.void) return p;
-  if (looksVoid(r)) p.push('절반 넘게 읽히지 않음 — 다른 펜으로 칠했는지 사진 확인');
-  else if (!r.edited) for (const f of flagsIn(r, test)) if (f.kind === 'weak' || test?.group !== '모닝') p.push(`${f.n}번 ${f.kind === 'blank' ? '빈칸' : f.kind === 'double' ? `두 개(${f.both.join('·')})` : '흐림 — 답 확인'}`);
-  if (test && (r.answers || []).length !== test.answers.length) p.push(`답 ${r.answers.length}개(문항 ${test.answers.length}개)`);
-  return p;
+  $('gBoard').innerHTML = html;
 }
 function renderGrade(keepI, keepF) {
-  const tb = $('gTable').querySelector('tbody');
-  const opts = sel => '<option value="">시험 고르기</option>' + S.tests.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? "selected" : ""}>${esc(t.group)} ${esc(testName(t))}</option>`).join('');
+  const tb = $('gTable').querySelector('tbody'), ctx = gctx(), only = $('gOnlyEx').checked;
+  const opts = sel => '<option value="">시험 고르기</option>' + S.tests.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.group)} ${esc(testName(t))}</option>`).join('');
+  let shown = 0;
   const html = rows.map((r, i) => {
-    const p = rowProblems(r), test = testOf(r);
+    const is = rowIssues(r, ctx), state = r.skip ? '뺌' : rowState(is), test = testOf(r);
+    const hide = only && !r.skip && state !== '보류' && !is.some(x => x.k === 'otherTest' || x.k === 'storedDiff');
+    if (!hide) shown++;
     const st = S.roster.find(s => s.code === r.code);
-    const kids = S.roster.filter(s => !test || s.classes.some(c => GROUP_OF[c] === test.group));
-    const pickWho = r.pickWho = r.pickWho || !st || (r.idFlag && !r.err) || twice(r) || !!r.err;
-    const who = pickWho ? `<select data-i="${i}" data-f="who"><option value="">학생 고르기</option>${kids.map(s => `<option value="${esc(s.code)}" ${s.code === r.code ? 'selected' : ''}>${esc(s.name)} (${esc(s.code)})</option>`).join('')}</select>` : `<b>${esc(st.name)}</b>`;
-    const lost = r.void ? [] : lostItems(r);
-    const g = test && (r.answers || r.void) ? grade(test, r.void ? [] : r.answers) : null;
-    const vb = r.err || r.void || looksVoid(r) ? `<br><button class="sub" data-void="${i}">${r.void ? '0점 취소' : '표기 오류로 0점 처리'}</button>` : '';
+    const sc = test && r.answers && !r.err && !r.void ? scoreOf(test, r.answers) : null;
     const ans = (r.answers || []).map(a => (a == null ? '-' : test?.ox ? (a === 1 ? 'O' : a === 2 ? 'X' : a) : a)).join('');
-    return `<tr class="${p.length ? 'hl' : ''}"><td>${(r.thumbs || [r.thumb]).filter(Boolean).map((th, k) => `<img class="thumb" src="${th}" alt="${esc((r.names || [r.name])[k] || '')}">`).join(' ')}${test && r.sheets && sheetsFor(test.answers.length) > 1 ? `<br><span class="muted">${r.sheets.join('·')}장</span>` : ''}</td>
-      <td style="min-width:14em;max-width:20em">${p.length ? `<span class="or">${esc(p.join(' · '))}</span>` : r.void ? '표기 오류 0점' : '✓'}${lost.length && !looksVoid(r) && test?.group === '모닝' ? `<br><span class="muted">0점 처리: ${lost.map(f => `${f.n}번 ${f.kind === 'blank' ? '빈칸' : '두 개'}`).join(' · ')}</span>` : ''}${vb}</td>
-      <td>${r.nameImg ? `<img class="namecrop" src="${r.nameImg}" alt="OMR 이름 칸">` : ''}</td>
-      <td style="min-width:9em">${who}</td>
-      <td>${g ? `${g.right}/${g.total}` : ''}</td>
-      <td class="ans"><input ${r.err || r.void ? 'disabled' : ''} data-i="${i}" data-f="ans" value="${esc(ans)}"></td>
-      <td><input ${r.err ? 'disabled' : ''} data-i="${i}" data-f="phone" value="${esc(phoneText(r.phone || ''))}" size="9" inputmode="numeric"></td>
-      <td><select data-i="${i}" data-f="test" style="min-width:7em">${opts(r.testId)}</select></td></tr>`;
+    const acts = [];
+    for (const x of is) {
+      if (['idWeak', 'weak', 'double', 'blank', 'missingPage', 'otherClass', 'storedDiff', 'mostBlank'].includes(x.k) && x.block) acts.push(`<button class="sub" data-a="ok" data-k="${x.k}" data-i="${i}">${{ idWeak: '번호 확인함', weak: '흐림 확인함', double: '이중 마킹 확인함(무응답 처리)', blank: '무응답 그대로', missingPage: '없는 장은 무응답으로', otherClass: '이 시험으로 저장', storedDiff: '새 답으로 바꾸기', mostBlank: '읽힌 그대로 채점' }[x.k]}</button>`);
+      if (x.k === 'dup' && r.dupSame) acts.push(`<button class="sub" data-a="ok" data-k="dup" data-i="${i}">같은 장 — 하나로</button>`);
+      if (x.k === 'dup' && !r.dupSame) for (const [sh, vs] of Object.entries(r.variants || {})) if (vs.length > 1) vs.forEach((_, v) => acts.push(`<button class="sub" data-a="pick" data-v="${sh}:${v}" data-i="${i}">${sh}장 ${v + 1}번째 쓰기</button>`));
+    }
+    if (r.void || is.some(x => x.k === 'unread' || x.k === 'mostBlank')) acts.push(`<button class="sub" data-a="void" data-i="${i}">${r.void ? '0점 취소' : '표기 오류로 0점 처리'}</button>`);
+    if (is.some(x => x.k === 'unknownId' || x.k === 'otherClass' || x.k === 'dupRow') || (r.void && !st)) {
+      const kids = test ? kidsOfGroup(S.roster, test.group) : S.roster;
+      acts.push(`<select data-i="${i}" data-f="who" class="tiny" style="max-width:11em"><option value="">학생 고르기</option>${kids.map(s => `<option value="${esc(s.code)}" ${s.code === r.code ? 'selected' : ''}>${esc(s.code)} ${esc(s.name)}</option>`).join('')}</select>`);
+    }
+    acts.push(`<button class="sub" data-a="skip" data-i="${i}">${r.skip ? '다시 넣기' : '이 줄 빼기'}</button>`);
+    const chip = { 저장: '<span class="st ok">저장</span>', 같음: '<span class="st same">이미 같음</span>', 보류: '<span class="st hold">보류</span>', 뺌: '<span class="st same">뺌</span>' }[state];
+    return `<tr class="${state === '보류' ? 'hl' : ''} ${r.skip ? 'skip' : ''}" ${hide ? 'hidden' : ''}><td>${(r.thumbs || [r.thumb]).filter(Boolean).map((th, k) => `<img class="thumb" src="${th}" alt="${esc((r.names || [r.name])[k] || '')}" title="${esc((r.names || [r.name])[k] || '')} — 눌러서 원본 크게">`).join(' ')}${test && r.sheets && sheetsFor(test.answers.length) > 1 ? `<br><span class="muted">${r.sheets.join('·')}장</span>` : ''}</td>
+      <td style="min-width:150px">${r.nameImg ? `<img class="namecrop" src="${r.nameImg}" alt="OMR 이름 칸">` : ''}${st ? `<b>${esc(st.name)}</b> <span class="muted">${esc(st.code)}</span>` : r.err ? '' : '<span class="or tiny">명단에서 못 찾음</span>'}</td>
+      <td style="min-width:260px">${chip}${is.length ? ` <span class="${is.some(x => x.block) ? 'or' : 'muted'} tiny">${esc(is.map(x => x.msg).join(' · '))}</span>` : ''}<div class="acts">${acts.join('')}</div></td>
+      <td class="ans">${r.err || r.void ? (r.void ? '<span class="muted">표기 오류 0점</span>' : '') : `<input data-i="${i}" data-f="ans" value="${esc(ans)}">`}</td>
+      <td>${sc ? `${sc.raw}/${sc.max}` : ''}</td>
+      <td>${r.err ? '' : `<input data-i="${i}" data-f="phone" value="${esc(phoneText(r.phone || ''))}" size="9" inputmode="numeric">`}</td>
+      <td>${r.err && !r.void ? '' : `<select data-i="${i}" data-f="test" style="min-width:7em">${opts(r.testId)}</select>`}</td></tr>`;
   }).join('');
   if (keepI == null) tb.innerHTML = html;
   else {   // 입력 중인 칸은 그대로 두고 나머지 칸만 새로
     const tmp = document.createElement('tbody'); tmp.innerHTML = html;
     [...tb.rows].forEach((tr, i) => {
-      [...tr.cells].forEach((td, j) => { const sel = td.querySelector('select[data-f=who]'); if (sel) sel.value = rows[i].code || ''; if (!td.querySelector('input,select')) td.innerHTML = tmp.rows[i].cells[j].innerHTML; });
-      tr.className = tmp.rows[i].className + (i === keepI ? ' keep' : '');
+      [...tr.cells].forEach((td, j) => { if (!td.querySelector('input,select')) td.innerHTML = tmp.rows[i].cells[j].innerHTML; });
+      tr.className = tmp.rows[i].className; tr.hidden = tmp.rows[i].hidden;
     });
   }
-  $('gTable').hidden = !rows.length;
-  $('gTable').classList.toggle('only', gOnly);
+  $('gTable').hidden = !rows.length; $('gBar').hidden = !rows.length;
   $('gSave').hidden = !rows.length;
-  renderGState();
-}
-// 위 요약: 몇 장 읽었고, 확인할 것이 몇 장이고, 누구 OMR이 없는지
-function missingOf(test) {
-  const got = new Set(rows.filter(r => r.testId === test.id && r.code && (!r.err || r.void)).map(r => r.code));
-  return S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === test.group) && (test.group !== '모닝' || attendsOn(s, test.date)) && !got.has(s.code) && !S.results.some(x => x.testId === test.id && x.code === s.code));
-}
-function renderGState() {
-  if (!rows.length) { $('gState').innerHTML = gEmpty ? `<p class="muted">빈 쪽 ${gEmpty}장만 있었습니다.</p>` : ''; return; }
-  const bad = rows.filter(r => rowProblems(r).length).length, voids = rows.filter(r => r.void).length;
-  const ts = [...new Set(rows.map(r => r.testId).filter(Boolean))].map(id => S.tests.find(t => t.id === id)).filter(Boolean);
-  $('gState').innerHTML = `<div class="gst"><p><b>답안 ${rows.length}건</b> · 바로 저장 가능 ${rows.length - bad}건 · <b class="or">확인 필요 ${bad}건</b>${voids ? ` · 표기 오류 0점 ${voids}건` : ''}${gEmpty ? ` · 빈 쪽 ${gEmpty}장은 건너뜀` : ''}</p>
-    ${ts.map(t => { const m = missingOf(t); return `<p>${esc(groupLabel(t.group))} ${esc(testName(t))} — ${m.length ? `<b>OMR이 없는 학생 ${m.length}명</b>: ${m.map(s => esc(s.name)).join(', ')} <span class="muted">(결석이거나 덜 걷힌 것입니다. 0점으로 넣지 않습니다)</span>` : '명단의 모든 학생 OMR이 있습니다.'}</p>`; }).join('')}
-    <label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="gAll" style="width:auto" ${gOnly ? '' : 'checked'}> 정상 답안까지 모두 보기</label></div>`;
+  const sm = batchSummary(rows, ctx);
+  $('gSave').textContent = `확인된 답안 ${sm.toSave + rows.filter(r => !r.err && sessionTest() && r.testId && r.testId !== sessionTest().id && !r.skip && rowState(rowIssues(r, ctx)) === '저장').length}명 저장하고 리포트 갱신` + (sm.hold ? ` · 보류 ${sm.hold}건은 보류함에 남김` : '');
+  if (keepI == null) renderBoard();
 }
 async function saveGrades() {
-  const good = rows.filter(r => (!r.err || r.void) && testOf(r) && r.code && !twice(r) && S.roster.some(s => s.code === r.code));
-  const left = rows.filter(r => rowProblems(r).some(x => x !== '이미 채점됨(덮어씀)'));
-  if (!good.length) { toast('저장할 답안이 없습니다'); return; }
-  if (left.length && $('gSave').dataset.arm !== '1') {
-    $('gSave').dataset.arm = '1'; $('gSave').textContent = `확인 필요 ${left.length}줄이 남았습니다. 그래도 저장`;
-    setTimeout(() => { $('gSave').dataset.arm = ''; $('gSave').textContent = '채점 저장하고 리포트 갱신'; }, 5000); return;
-  }
+  const ctx = gctx(), now = new Date().toISOString();
+  const judged = rows.map(r => ({ r, is: rowIssues(r, ctx) })).filter(x => !x.r.skip);
+  const save = judged.filter(x => rowState(x.is) === '저장');
+  const hold = judged.filter(x => rowState(x.is) === '보류');
+  if (!save.length && !hold.length) { toast('저장할 답안이 없습니다(모두 이미 같은 답)'); return; }
   $('gSave').disabled = true;
-  const list = good.map(r => { const t = testOf(r); return { testId: t.id, code: r.code, answers: r.void ? Array(t.answers.length).fill(null) : r.answers.slice(0, t.answers.length), ...(r.void ? { void: true } : {}), at: new Date().toISOString(), late: false, by: 'teacher' }; });
-  await S.db.saveResults(list);
-  S.results = await S.db.listResults();
-  const n = await rebuildReports(touched(list));
-  $('gSave').disabled = false; $('gSave').dataset.arm = ''; $('gSave').textContent = '채점 저장하고 리포트 갱신';
-  // 시험별 요약
-  const st = itemStats(S.tests, S.results);
+  const list = save.map(({ r }) => {
+    const t = testOf(r), old = S.results.find(x => x.testId === t.id && x.code === r.code);
+    const hist = old ? [...(old.hist || []), { at: old.at, answers: old.answers, by: old.by || '', why: r.ansEdited ? '선생님 정정' : '다시 읽어 바꿈' }] : [];
+    const fixes = [...(r.log || []).map(x => x.a === 'ok' ? `확인: ${x.k}` : x.a === 'pick' ? `중복 장 선택 ${x.k}` : ''), r.ansEdited ? '답 수정' : '', r.edited && !r.ansEdited ? '번호·시험 수정' : ''].filter(Boolean);
+    if (r.void) fixes.push('표기 오류 0점');
+    return { testId: t.id, code: r.code, answers: r.void ? Array(t.answers.length).fill(null) : r.answers.slice(0, t.answers.length), ...(r.void ? { void: true } : {}), at: now, late: false, by: 'teacher', src: 'scan', ...(fixes.length ? { fixes } : {}), ...(hist.length ? { hist } : {}) };
+  });
+  if (list.length) await S.db.saveResults(list);
+  // 저장된 학생의 이전 보류는 지우고, 이번 보류는 보류함에 남긴다(이미지 없이 사유만)
+  const clear = S.holds.filter(h => list.some(x => x.testId === h.testId && x.code === h.code)).map(h => h.id);
+  if (clear.length) await S.db.deleteDocs('omrHold', clear);
+  const hdocs = hold.map(({ r, is }, k) => {
+    const tid = r.testId || (r.exam ? `미등록 ${r.exam.group} ${r.exam.week}-${r.exam.round}` : '시험 미정');
+    return { id: `${tid}__${r.code || `?${now.slice(11, 19).replace(/:/g, '')}-${k}`}`, testId: r.testId || '', code: r.code && !is.some(x => x.k === 'unknownId') ? r.code : '', reason: is.filter(x => x.block).map(x => x.msg).join(' · '), file: (r.names || [r.name]).join(', '), at: now };
+  });
+  if (hdocs.length) await S.db.saveDocs('omrHold', hdocs);
+  await loadAll();
+  const n = list.length ? await rebuildReports(touched(list)) : 0;
+  $('gSave').disabled = false;
   const ids = [...new Set(list.map(r => r.testId))];
-  $('gSum').innerHTML = `<div class="sec"><div class="sh"><span class="no">✓</span><h2>${esc(list.length)}장 저장 · 리포트 ${n}개 갱신</h2></div>` + (left.length ? `<p class="or">확인이 남은 ${left.length}줄이 있었습니다. 학생을 찾지 못했거나, 같은 학생이 두 줄이거나, 열지 못한 답안은 저장되지 않았습니다.</p>` : '') + ids.map(id => {
-    const test = S.tests.find(t => t.id === id), rs = S.results.filter(r => r.testId === id);
-    const scores = rs.filter(r => !r.void).map(r => grade(test, r.answers).right), nv = rs.length - scores.length;
-    const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '-';
-    const top = st[id].map((x, i) => ({ ...x, n: i + 1, type: (test.types || [])[i] || '' })).filter(x => x.rate != null).sort((a, b) => a.rate - b.rate).slice(0, 5);
-    return `<p><b>${esc(groupLabel(test.group))} · ${esc(test.title)}</b> — 응시 ${rs.length}명${nv ? ` (표기 오류 0점 ${nv}명은 평균에서 뺌)` : ''} · 평균 <b>${avg}</b> / ${test.answers.filter(a => a != null).length}<br><span class="muted">많이 틀린 문항: ${top.map(x => `${x.n}번 ${Math.round(x.rate * 100)}%`).join(' · ') || '-'}</span></p>`;
-  }).join('') + '</div>';
-  renderTests(); renderDaily(ids.find(id => S.tests.find(t => t.id === id)?.group === '모닝'));
+  $('gSum').innerHTML = `<div class="sec"><div class="sh"><span class="no">✓</span><h2>${list.length}명 저장 · 보류 ${hdocs.length}건 · 리포트 ${n}개 갱신</h2></div>` + ids.map(id => {
+    const test = S.tests.find(t => t.id === id), rs = S.results.filter(r => r.testId === id && isConfirmed(r) && !r.void), nv = S.results.filter(r => r.testId === id && r.void).length;
+    const sc = rs.map(r => scoreOf(test, r.answers));
+    const avg = sc.length ? (sc.reduce((a, b) => a + b.raw, 0) / sc.length).toFixed(1) : '-';
+    const dist = itemDistribution(test, S.results).filter(x => x.rate != null).sort((a, b) => a.rate - b.rate).slice(0, 5);
+    return `<p><b>${esc(groupLabel(test.group))} · ${esc(testLabel(test))}</b> — 확정 ${rs.length}명${nv ? ` (표기 오류 0점 ${nv}명은 평균에서 뺌)` : ''} · 평균 <b>${avg}</b> / ${sc[0]?.max ?? '-'}<br><span class="muted">많이 틀린 문항: ${dist.map(x => `${x.n}번 ${x.ok}/${x.N}`).join(' · ') || '-'}</span></p>`;
+  }).join('') + (hdocs.length ? `<p class="or tiny">보류 ${hdocs.length}건은 성적 안내에서 빠집니다. 아래 ‘보류함’에서 사유를 보고, OMR을 다시 스캔하거나 고쳐서 저장하면 풀립니다.</p>` : '') + '</div>';
+  // 저장한 줄은 표에서 내리고 보류 줄만 남긴다
+  rows = rows.filter(r => !save.some(x => x.r === r));
+  renderGrade(); renderTests(); renderHolds(); renderDaily(ids.find(id => S.tests.find(t => t.id === id)?.group === '모닝'));
+}
+// 보류함 · 변경 이력
+function renderHolds() {
+  const keep = $('hTest').value;
+  $('hTest').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}">${esc(groupLabel(t.group))} · ${esc(testLabel(t))} · ${esc(t.date)}</option>`).join('');
+  if ([...$('hTest').options].some(o => o.value === keep)) $('hTest').value = keep;
+  const t = S.tests.find(x => x.id === $('hTest').value);
+  const hs = S.holds.filter(h => !t || h.testId === t.id || !h.testId);
+  const hist = t ? S.results.filter(r => r.testId === t.id && ((r.hist || []).length || (r.fixes || []).length)) : [];
+  $('hBox').innerHTML = `<h3 style="margin:10px 0 4px">보류함 ${hs.length}건</h3>` + (hs.length ? `<table><thead><tr><th>학생</th><th>사유</th><th>파일</th><th>시각</th><th></th></tr></thead><tbody>${hs.map(h => { const st = S.roster.find(s => s.code === h.code); return `<tr><td>${h.code ? `${esc(h.code)} ${esc(st?.name || '')}` : '<span class="or">식별 불명</span>'}</td><td class="tiny">${esc(h.reason)}</td><td class="tiny">${esc(h.file || '')}</td><td class="tiny">${esc(String(h.at || '').slice(5, 16).replace('T', ' '))}</td><td><button class="sub" data-hdel="${esc(h.id)}" style="min-height:28px;padding:2px 8px">해결됨·지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">없음</p>')
+    + `<h3 style="margin:14px 0 4px">변경 이력 ${hist.length}명</h3>` + (hist.length ? `<table><thead><tr><th>학생</th><th>지금 답</th><th>이전</th></tr></thead><tbody>${hist.map(r => `<tr><td>${esc(r.code)} ${esc(S.roster.find(s => s.code === r.code)?.name || '')}</td><td class="tiny">${esc((r.answers || []).map(a => a ?? '-').join(''))}${(r.fixes || []).length ? `<br><span class="muted">${esc(r.fixes.join(' · '))}</span>` : ''}</td><td class="tiny">${(r.hist || []).map(h => `${esc(String(h.at || '').slice(5, 16).replace('T', ' '))} ${esc((h.answers || []).map(a => a ?? '-').join(''))} <span class="muted">(${esc(h.why || '')})</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">없음</p>');
 }
 
 // ------------------------------------------------ 모닝크루 매일 문자
@@ -1310,24 +1472,299 @@ function initPrint() {
     const g = $('pGroup').value, kind = $('pKind').value, per = perWeekOf(g, S.settings);
     const ws = $('pWeek').value === 'all' ? Array.from({ length: WEEKS[g] }, (_, i) => i + 1) : [+$('pWeek').value];
     const rs = $('pRound').value === 'all' ? Array.from({ length: per }, (_, i) => i + 1) : [+$('pRound').value];
-    const kids = S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === g)).sort((a, b) => a.code.localeCompare(b.code));
+    const plan = rowPlan(g);
     let href = 'omr.html', info = '';
     if (kind === 'personal') {
       const sheets = [];
-      // 45문항이 넘는 회차(등록된 시험 기준)는 학생마다 2장 이상. 이름과 휴대폰 번호를 미리 인쇄한다.
-      for (const w of ws) for (const r of rs) { const t = findTest(S.tests, g, w, r), n = t ? sheetsFor(t.answers.length) : 1; for (const k of kids) for (let q = 1; q <= n; q++) sheets.push({ group: g, week: w, round: r, code: k.code, name: k.name, phone: k.phone || '', sheet: q }); }
-      try { localStorage.setItem('sonmk-omr-print', JSON.stringify({ title: `${GROUP_LABEL[g]} 학생별`, sheets })); } catch {}
-      href = 'omr.html#print'; info = `${sheets.length}장 (학생 ${kids.length}명 × ${ws.length * rs.length}회)`;
+      // 45문항이 넘는 회차(등록된 시험 기준)는 학생마다 2장 이상. 이름과 휴대폰 번호를 미리 인쇄한다. 줄 순서대로 나온다.
+      // 기본은 학생별 묶음(한 학생의 1~5회가 연달아 나옴). 줄 순서대로 학생이 나오므로 묶음째 줄별로 나눠 주면 된다.
+      const one = (k, w, r) => { const t = findTest(S.tests, g, w, r), n = t ? sheetsFor(t.answers.length) : 1; for (let q = 1; q <= n; q++) sheets.push({ group: g, week: w, round: r, code: k.s.code, name: k.s.name, phone: k.s.phone || '', sheet: q, ...($('pRowTag').checked ? { rowTag: `${k.row}줄-${k.seat}` } : {}) }); };
+      if ($('pOrder').value === 'round') { for (const w of ws) for (const r of rs) for (const k of plan.list) one(k, w, r); }
+      else { for (const k of plan.list) for (const w of ws) for (const r of rs) one(k, w, r); }
+      try { localStorage.setItem('sonmk-omr-print', JSON.stringify({ title: `${GROUP_LABEL[g]} 학생별${plan.only ? ' (다시 출력)' : ''}`, sheets })); } catch {}
+      href = 'omr.html#print'; info = `${sheets.length}장 (학생 ${plan.list.length}명 × ${ws.length * rs.length}회)${plan.only ? ' · 다시 출력할 학생만' : ''}`;
     } else if (kind === 'common') {
       const ns = Math.max(1, ...ws.flatMap(w => rs.map(r => { const t = findTest(S.tests, g, w, r); return t ? sheetsFor(t.answers.length) : 1; })));
       href = `omr.html#g=${g}&w=${ws[0]}-${ws[ws.length - 1]}&r=${rs[0]}-${rs[rs.length - 1]}${ns > 1 ? `&s=1-${ns}` : ''}`; info = `${ws.length * rs.length * ns}장${ns > 1 ? ` (회차마다 ${ns}장)` : ''} (필요한 만큼 복사)`;
     }
     $('pOpen').href = href; $('pInfo').textContent = info;
+    $('pPrepInfo').textContent = `${plan.rows.length}줄 · ${plan.rows.map(x => x.n).join('/')}명`;
   };
   $('pGroup').onchange = () => { opts(); update(); };
-  $('pWeek').onchange = update; $('pRound').onchange = update; $('pKind').onchange = update;
+  ['pWeek', 'pRound', 'pKind', 'pRows', 'pOnly', 'pRowTag', 'pOrder'].forEach(id => { $(id).onchange = update; });
+  $('pRows').oninput = update; $('pOnly').oninput = update;
   $('pOpen').onclick = update;
+  $('pPrep').onclick = () => {
+    update();
+    const g = $('pGroup').value, per = perWeekOf(g, S.settings);
+    const ws = $('pWeek').value === 'all' ? null : +$('pWeek').value, rs = $('pRound').value === 'all' ? null : +$('pRound').value;
+    const tests = ws && rs ? [findTest(S.tests, g, ws, rs)].filter(Boolean) : [];
+    const html = prepHTML(g, ws, rs, tests[0] || null, rowPlan(g));
+    const w = window.open('', '_blank');
+    if (!w) { toast('팝업이 막혔습니다. 이 사이트의 팝업을 허용해 주세요'); return; }
+    w.document.write(html); w.document.close();
+  };
   opts(); update();
+}
+// 줄 배치: 명단 번호순으로 줄별 인원만큼 끊는다. '다시 출력할 학생만'이면 그 학생만(줄 번호는 전체 기준 그대로)
+function parseOnly(s) {
+  const set = new Set();
+  for (const part of String(s || '').split(/[,\s]+/).filter(Boolean)) {
+    const m = part.replace(/S/gi, '').match(/^(\d+)(?:-(\d+))?$/); if (!m) continue;
+    const a = +m[1], b = +(m[2] || m[1]);
+    for (let k = Math.min(a, b); k <= Math.max(a, b); k++) set.add('S' + String(k).padStart(3, '0'));
+  }
+  return set;
+}
+function rowPlan(g) {
+  const kids = kidsOfGroup(S.roster, g);
+  const spec = String($('pRows').value || '').split(/[^0-9]+/).filter(Boolean).map(Number).filter(n => n > 0);
+  const sizes = [];
+  if (spec.length <= 1) { const k = spec[0] || 10; for (let i = 0; i < kids.length; i += k) sizes.push(Math.min(k, kids.length - i)); }
+  else { let left = kids.length; for (const k of spec) { if (left <= 0) break; sizes.push(Math.min(k, left)); left -= k; } if (left > 0) sizes.push(left); }
+  const list = [], rows = []; let i = 0;
+  sizes.forEach((n, r) => { const part = kids.slice(i, i + n); rows.push({ row: r + 1, n, from: part[0]?.code, to: part[part.length - 1]?.code, codes: part.map(s => s.code) }); part.forEach((s, j) => list.push({ s, row: r + 1, seat: j + 1 })); i += n; });
+  const only = parseOnly($('pOnly').value);
+  return { rows, list: only.size ? list.filter(x => only.has(x.s.code)) : list, only: only.size > 0, total: kids.length };
+}
+function prepHTML(g, w, r, t, plan) {
+  const spare = Math.max(0, +$('pSpare').value || 0), n = plan.total, nSheet = t ? sheetsFor(t.answers.length) : 1;
+  const exam = w && r ? roundName(g, w, r) : `${w ? w + '주차' : '전체 주차'} ${r ? r + '회' : '전체 회'}`;
+  const e = esc;
+  const rowsHtml = plan.rows.map(x => `<tr><td><b>${x.row}줄</b></td><td>${x.n}명</td><td>${e(x.from || '')} ~ ${e(x.to || '')}</td><td>${x.n}</td><td>${x.n * nSheet}</td><td class="blank"></td><td class="blank"></td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>준비표 ${e(GROUP_LABEL[g])} ${e(exam)}</title><style>
+@page{size:A4;margin:14mm}body{font-family:"Pretendard","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#17171A;font-size:12.5px;line-height:1.55;margin:0}
+.top{display:flex;justify-content:space-between;border-bottom:1.5px solid #17171A;padding-bottom:4px;font-weight:700;font-size:11px}
+h1{font-size:22px;margin:10px 0 2px}h1 span{color:#E2511C}h2{font-size:14px;margin:14px 0 4px;border-top:1.5px solid #17171A;padding-top:6px}
+table{width:100%;border-collapse:collapse;margin:4px 0}th{background:#17171A;color:#fff;text-align:left;padding:4px 7px;font-size:12px}td{border-bottom:1px solid #DFDEDD;padding:5px 7px}
+td.blank{width:16%}.kv td:first-child{width:28%;color:#555}ol{margin:4px 0 0 18px;padding:0}li{margin:2px 0}.bar{margin:8px 0}@media print{.bar{display:none}}
+</style></head><body><div class="bar"><button onclick="print()">인쇄</button> 인쇄 창에서 <b>${e($('pPrinter').value || '그 관 프린터')}</b>를 고르세요 · A4 · 실제 크기</div>
+<div class="top"><span>손민경 국어</span><span>시험 준비표</span></div>
+<h1>${e(GROUP_LABEL[g])} <span>${e(exam)}</span></h1>
+<table class="kv"><tbody>
+<tr><td>날짜 · 관</td><td>${e(t?.date || today())} · ${e($('pHall').value || '')}</td></tr>
+<tr><td>프린터</td><td>${e($('pPrinter').value || '')}</td></tr>
+<tr><td>학생</td><td><b>${n}명</b> (명단 기준) · ${plan.rows.length}줄</td></tr>
+<tr><td>시험지</td><td><b>${n + spare}부</b> = 학생 ${n} + 여분 ${spare}${t ? ` · ${t.answers.length}문항` : ''}</td></tr>
+<tr><td>OMR</td><td><b>학생별 ${n * nSheet}장</b>${nSheet > 1 ? ` (학생마다 ${nSheet}장)` : ''} + <b>공용 여분 ${spare * nSheet}장</b>(이름·휴대폰은 학생이 칠함)</td></tr>
+</tbody></table>
+<h2>줄별 배부 · 회수</h2>
+<table><thead><tr><th>줄</th><th>인원</th><th>학생 번호</th><th>시험지</th><th>OMR</th><th>회수 장수</th><th>비고(결시 등)</th></tr></thead><tbody>${rowsHtml}
+<tr><td><b>합계</b></td><td>${n}명</td><td></td><td>${n}</td><td>${n * nSheet}</td><td class="blank"></td><td class="blank"></td></tr></tbody></table>
+<h2>순서</h2><ol>
+<li>관 프린터로 시험지 ${n + spare}부 · 학생별 OMR(줄 순서) · 공용 여분 OMR을 출력합니다.</li>
+<li>줄별 인원만큼 앞사람에게 넘겨 배부합니다. 학생별 OMR 오른쪽 위의 '줄-자리'를 보고 나눕니다.</li>
+<li>종료 신호에 필기구를 내려놓게 하고, OMR만 줄별로 뒷면이 위로 오게 걷습니다. 회수 장수만 위 칸에 적습니다.</li>
+<li>바로 전 문항 해설을 시작합니다. 시험지는 학생이 갖고 듣습니다. 채점·오답률 확인은 하지 않습니다.</li>
+<li>쉬는 시간이나 수업 후 OMR을 한 번에 스캔(PDF) → 관리 화면 ‘OMR 채점’에서 이 시험을 고르고 읽기 → 예외만 처리합니다.</li>
+</ol></body></html>`;
+}
+
+// ------------------------------------------------ 누적 오답 (확정 답안만)
+const NOTE_GROUPS = ['상산', '연합', '매운', '모닝'];
+let nPick = null;
+function download(name, text, type = 'text/csv;charset=utf-8') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function initNotes() {
+  $('nGroup').innerHTML = NOTE_GROUPS.map(g => `<option value="${g}">${esc(GROUP_LABEL[g])}</option>`).join('');
+  $('nGroup').onchange = () => { nPick = null; renderNotes(); };
+  $('nBook').onchange = () => renderNotes();
+  $('nTest').onchange = renderItemDist;
+  $('nStu').addEventListener('click', e => { const tr = e.target.closest('tr[data-code]'); if (tr) { nPick = tr.dataset.code; renderNoteDetail(); } });
+  $('nDetail').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-fix]'); if (!b) return;
+    const r = S.results.find(x => `${x.testId}__${x.code}` === b.dataset.fix), t = S.tests.find(x => x.id === r.testId);
+    const inp = $('nDetail').querySelector(`input[data-fix="${b.dataset.fix}"]`);
+    if (!inp.hidden) {
+      const ans = parseAnswers(inp.value.replace(/\s/g, '')).slice(0, t.answers.length);
+      while (ans.length < t.answers.length) ans.push(null);
+      if (JSON.stringify(ans) === JSON.stringify(r.answers.slice(0, t.answers.length))) { inp.hidden = true; b.textContent = '답 고치기'; return; }
+      const nr = { ...r, answers: ans, at: new Date().toISOString(), by: 'teacher', hist: [...(r.hist || []), { at: r.at, answers: r.answers, by: r.by || '', why: '선생님 정정(누적 오답 화면)' }], fixes: [...(r.fixes || []), '답 정정'] };
+      await S.db.saveResults([nr]);
+      await loadAll(); await rebuildReports(new Set([r.code]));
+      toast('정정했습니다 · 점수·누적 오답·미발송 문자 자료가 다시 계산됩니다'); renderNotes(); return;
+    }
+    inp.hidden = false; inp.focus(); b.textContent = '정정 저장';
+  });
+  $('nDetail').addEventListener('click', e => {
+    const b = e.target.closest('button[data-csv]'); if (!b) return;
+    const s = S.roster.find(x => x.code === nPick); if (!s) return;
+    const list = reviewList(studentNotes(s, notesTests(), S.results));
+    download(`복습목록_${s.code}.csv`, toCSV(list.map(x => ({ 학생코드: s.code, 교재: x.book, 회차: x.test, 날짜: x.date, 문항: x.n, '학생 답': x.mine, 정답: x.ans, 배점: x.pt, 유형: x.type, 영역: x.area }))));
+  });
+  $('nCsvStu').onclick = () => download(`누적_학생별_${$('nGroup').value}_${today()}.csv`, toCSV(notesRows().map(x => ({ 학생코드: x.s.code, '확정 회차': x.done, '회차별 점수': x.scores, '누적 오답': x.wrongN, '반복 오답 유형': x.rep, '빠진 회차': x.missing }))));
+  $('nCsvWrong').onclick = () => {
+    const out = [];
+    for (const s of kidsOfGroup(S.roster, $('nGroup').value)) for (const x of reviewList(studentNotes(s, notesTests(), S.results))) out.push({ 학생코드: s.code, 교재: x.book, 회차: x.test, 날짜: x.date, 문항: x.n, '학생 답': x.mine, 정답: x.ans, 배점: x.pt, 유형: x.type, 영역: x.area });
+    download(`누적_오답목록_${$('nGroup').value}_${today()}.csv`, toCSV(out));
+  };
+  $('nCsvItem').onclick = () => {
+    const t = S.tests.find(x => x.id === $('nTest').value); if (!t) return;
+    const K = t.ox ? ['O', 'X'] : ['①', '②', '③', '④', '⑤'];
+    download(`문항별_${t.id}.csv`, toCSV(itemDistribution(t, S.results).map(x => ({ 문항: x.n, 정답: x.ans == null ? '무효' : ansText(x.ans, t.ox), 응시: x.N, 맞힘: x.ok ?? '', 정답률: x.rate == null ? '' : `${Math.round(x.rate * 100)}%`, ...Object.fromEntries(K.map((k, i) => [k, `${x.dist[i]}/${x.N}`])), 무응답: `${x.blank}/${x.N}`, 유형: x.type }))));
+  };
+}
+const notesTests = () => S.tests.filter(t => t.group === $('nGroup').value && t.kind !== 'quiz' && (!$('nBook').value || (t.book || '') === $('nBook').value));
+function notesRows() {
+  const g = $('nGroup').value, ts = notesTests();
+  return kidsOfGroup(S.roster, g).map(s => {
+    const notes = studentNotes(s, ts, S.results), ok = notes.filter(x => x.ok);
+    const rep = repeatedAreas(notes);
+    const missing = ts.filter(t => !S.results.some(r => r.testId === t.id && r.code === s.code)).map(t => {
+      const ab = (S.rolls[t.id]?.absent || []).includes(s.code), h = S.holds.some(h => h.testId === t.id && h.code === s.code);
+      return `${testName(t)}(${ab ? '결시' : h ? '보류' : '미제출'})`;
+    });
+    const wait = notes.filter(x => !x.ok).map(x => `${testName(x.t)}(확인 대기)`);
+    return { s, done: ok.length, scores: ok.map(x => `${testName(x.t)} ${x.sc.raw}/${x.sc.max}`).join(' · '), wrongN: ok.reduce((a, x) => a + x.sc.wrong.length, 0), rep: rep.map(x => `${x.type} ${x.rounds}회차`).join(' · '), missing: [...missing, ...wait].join(' · ') };
+  });
+}
+function renderNotes() {
+  const g = $('nGroup').value;
+  const books = [...new Set(S.tests.filter(t => t.group === g).map(t => t.book || ''))].filter(Boolean);
+  const keep = $('nBook').value;
+  $('nBook').innerHTML = '<option value="">전체 교재</option>' + books.map(b => `<option>${esc(b)}</option>`).join('');
+  if (books.includes(keep)) $('nBook').value = keep;
+  $('nStu').querySelector('tbody').innerHTML = notesRows().map(x => `<tr data-code="${esc(x.s.code)}" style="cursor:pointer" class="${x.s.code === nPick ? 'hl' : ''}"><td>${esc(x.s.code)}</td><td><b>${esc(x.s.name)}</b></td><td>${x.done}</td><td class="tiny">${esc(x.scores) || '-'}</td><td>${x.wrongN}</td><td class="tiny">${esc(x.rep) || '<span class="muted">-</span>'}</td><td class="tiny">${esc(x.missing) || '-'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">이 반 학생이 없습니다.</td></tr>';
+  const ts = notesTests().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const kt = $('nTest').value;
+  $('nTest').innerHTML = ts.map(t => `<option value="${esc(t.id)}">${esc(testLabel(t))} · ${esc(t.date)}</option>`).join('');
+  if (ts.some(t => t.id === kt)) $('nTest').value = kt;
+  renderNoteDetail(); renderItemDist();
+}
+function renderNoteDetail() {
+  const s = S.roster.find(x => x.code === nPick);
+  if (!s) { $('nDetail').innerHTML = '<p class="muted">학생 줄을 누르면 회차별 오답·개인 복습 목록·반복 오답 근거가 나옵니다.</p>'; return; }
+  const notes = studentNotes(s, notesTests(), S.results), list = reviewList(notes), rep = repeatedAreas(notes);
+  const K = t => (t.ox ? 'O/X' : '1~5');
+  $('nDetail').innerHTML = `<div class="sec"><div class="sh"><span class="no">${esc(s.code)}</span><h2>${esc(s.name)} 누적 오답</h2></div>
+    <table><thead><tr><th>교재</th><th>회차</th><th>날짜</th><th>점수/만점</th><th>오답 번호</th><th>상태</th><th>정정</th></tr></thead><tbody>${notes.map(x => `<tr><td>${esc(x.t.book || '')}</td><td>${esc(testName(x.t))}</td><td>${esc(x.t.date)}</td><td><b>${x.sc.raw}/${x.sc.max}</b></td><td>${x.sc.wrong.map(w => w.n).join(', ') || '없음'}</td><td>${x.ok ? '확정' : `<span class="or">확인 대기</span>`}${(x.r.hist || []).length ? ` <span class="muted tiny">(변경 ${x.r.hist.length}번)</span>` : ''}</td><td><input data-fix="${esc(x.r.testId)}__${esc(x.r.code)}" value="${esc(x.r.answers.map(a => a ?? '-').join(''))}" hidden style="font-family:ui-monospace,monospace;min-width:12em" title="${K(x.t)}, 무응답은 -"><button class="sub" data-fix="${esc(x.r.testId)}__${esc(x.r.code)}" style="min-height:28px;padding:2px 8px">답 고치기</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">기록 없음</td></tr>'}</tbody></table>
+    <h3 style="margin:14px 0 4px">개인 복습 목록 ${list.length}문항 <button class="sub" data-csv="1" style="min-height:28px;padding:2px 8px">CSV</button></h3>
+    <table><thead><tr><th>교재</th><th>회차</th><th>문항</th><th>학생 답</th><th>정답</th><th>배점</th><th>유형 · 영역</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.book)}</td><td>${esc(x.test)}</td><td><b>${x.n}</b></td><td class="or">${esc(x.mine)}</td><td>${esc(x.ans)}</td><td>${x.pt}</td><td class="tiny">${esc([x.type, x.area].filter(Boolean).join(' · ')) || '<span class="muted">유형 미입력</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">틀린 문항 없음</td></tr>'}</tbody></table>
+    <h3 style="margin:14px 0 4px">반복 오답 (서로 다른 2회차 이상 · 유형 있는 문항만)</h3>
+    ${rep.length ? `<table><thead><tr><th>유형</th><th>영역</th><th>회차 수</th><th>근거 문항</th></tr></thead><tbody>${rep.map(x => `<tr><td><b>${esc(x.type)}</b></td><td>${esc(x.area)}</td><td>${x.rounds}</td><td class="tiny">${esc(x.evidence.join(' · '))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">근거가 되는 반복 오답이 아직 없습니다.</p>'}</div>`;
+}
+function renderItemDist() {
+  const t = S.tests.find(x => x.id === $('nTest').value);
+  const th = $('nItem').querySelector('thead'), tb = $('nItem').querySelector('tbody');
+  if (!t) { th.innerHTML = ''; tb.innerHTML = '<tr><td class="muted">시험이 없습니다.</td></tr>'; return; }
+  const K = t.ox ? ['O', 'X'] : ['①', '②', '③', '④', '⑤'];
+  const d = itemDistribution(t, S.results);
+  th.innerHTML = `<tr><th>문항</th><th>정답</th><th>정답률 (맞힘/응시)</th>${K.map(k => `<th>${k}</th>`).join('')}<th>무응답</th><th>유형</th></tr>`;
+  tb.innerHTML = d.map(x => `<tr class="${x.rate != null && x.rate < 0.6 ? 'hl' : ''}"><td><b>${x.n}</b></td><td>${x.ans == null ? '무효' : esc(ansText(x.ans, t.ox))}</td><td>${x.rate == null ? '-' : `<b>${Math.round(x.rate * 100)}%</b> <span class="muted">(${x.ok}/${x.N})</span>`}</td>${x.dist.map((c, i) => `<td class="${i + 1 === x.ans ? '' : c ? 'or' : 'muted'}">${c}/${x.N}</td>`).join('')}<td class="muted">${x.blank}/${x.N}</td><td class="tiny">${esc(x.type)}</td></tr>`).join('');
+}
+
+// ------------------------------------------------ 문자 자료 (학부모 문자 도우미용 CSV) — 이 사이트에서는 발송 없음
+let sPack = null;
+function initSend() {
+  $('sGroup').innerHTML = NOTE_GROUPS.map(g => `<option value="${g}">${esc(GROUP_LABEL[g])}</option>`).join('');
+  $('sTpl').value = S.settings.sendTpl || DEFAULT_TEMPLATE;
+  $('sGroup').onchange = () => fillSend(false); $('sTest').onchange = () => fillSend(true); fillSend(false);
+  ['sTask', 'sTpl'].forEach(id => { $(id).oninput = () => { sPack = null; $('sCsv').disabled = true; }; });
+  $('sBuild').onclick = () => {
+    const t = S.tests.find(x => x.id === $('sTest').value); if (!t) { toast('회차를 고르세요'); return; }
+    sPack = buildSendPack({ tests: [t], roster: S.roster, results: S.results, rolls: S.rolls, holds: S.holds, log: S.sendLog, task: { [t.id]: $('sTask').value }, template: $('sTpl').value, today: today() });
+    const tbl = (rs, cols) => rs.length ? `<div class="scroll"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr>${cols.map(c => `<td class="tiny">${esc(r[c] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">없음</p>';
+    $('sPrev').innerHTML = `<div class="kpi"><div><b>${sPack.targets.length}</b><span>안내 대상(확정)</span></div><div class="${sPack.held.length ? 'warnk' : ''}"><b>${sPack.held.length}</b><span>보류(사유 표)</span></div><div><b>${sPack.skipped.length}</b><span>이미 접수·성공(제외)</span></div></div>
+      <h3 style="margin:10px 0 4px">안내 대상</h3>${tbl(sPack.targets, ['발송ID', '학생코드', '회차', '점수', '만점', '오답', '확정과제', '개별문안', '비고'])}
+      <h3 style="margin:10px 0 4px">보류 — 일반 성적 안내에서 뺌</h3>${tbl(sPack.held, ['학생코드', '회차', '사유', '발송ID'])}
+      ${sPack.skipped.length ? `<h3 style="margin:10px 0 4px">제외 — 이미 보냄</h3>${tbl(sPack.skipped, ['학생코드', '회차', '발송ID', '사유'])}` : ''}`;
+    $('sCsv').disabled = !sPack.targets.length && !sPack.held.length;
+  };
+  $('sCsv').onclick = async () => {
+    if (!sPack) return;
+    const t = S.tests.find(x => x.id === $('sTest').value), tag = `${t.id}_${today()}`;
+    download(`안내대상_${tag}.csv`, toCSV(sPack.targets, ['발송ID', '학생코드', '반', '시험일', '교재', '회차', '점수', '만점', '오답', '확정과제', '개별문안', '비고']));
+    download(`보류_${tag}.csv`, toCSV(sPack.held, ['학생코드', '반', '시험일', '교재', '회차', '사유', '발송ID']));
+    download(`발송결과대장_${tag}.csv`, toCSV(sPack.ledger, ['발송ID', '학생코드', '회차', '상태', '상태시각', '결과근거', '비고']));
+    if (sPack.upd.length) await S.db.saveDocs('sendLog', sPack.upd);
+    S.settings = { ...S.settings, sendTpl: $('sTpl').value, sendTask: { ...(S.settings.sendTask || {}), [t.id]: $('sTask').value } };
+    await S.db.saveSettings(S.settings);
+    S.sendLog = await S.db.listDocs('sendLog');
+    renderSendLog(); toast(`CSV 3개 · 대장에 ${sPack.upd.length}건 ‘준비’로 기록(발송은 하지 않음)`);
+  };
+  $('sApply').onclick = async () => {
+    const f = $('sLedger').files[0]; if (!f) { toast('발송결과대장 CSV를 고르세요'); return; }
+    const { changes, errs } = applyLedger(S.sendLog, parseCSV(await f.text()));
+    if (changes.length) await S.db.saveDocs('sendLog', changes);
+    S.sendLog = await S.db.listDocs('sendLog');
+    $('sApplyMsg').innerHTML = `${changes.length}건 반영${errs.length ? ` · <span class="or">반영 안 함 ${errs.length}건: ${esc(errs.slice(0, 5).join(' / '))}${errs.length > 5 ? ' …' : ''}</span>` : ''}`;
+    renderSendLog();
+  };
+}
+function fillSend(keepTest) {
+  const keep = $('sTest').value;
+  const ts = S.tests.filter(t => t.group === $('sGroup').value && t.kind !== 'quiz').sort((a, b) => String(b.date).localeCompare(String(a.date)) || (+b.round || 0) - (+a.round || 0));
+  $('sTest').innerHTML = ts.map(t => `<option value="${esc(t.id)}">${esc(testLabel(t))} · ${esc(t.date)}</option>`).join('');
+  if (ts.some(t => t.id === keep)) $('sTest').value = keep;
+  sPack = null; $('sCsv').disabled = true; $('sPrev').innerHTML = '';
+  const t = S.tests.find(x => x.id === $('sTest').value); $('sTask').value = (S.settings.sendTask || {})[t?.id] || '';
+  renderSendLog();
+}
+function renderSendLog() {
+  const t = S.tests.find(x => x.id === $('sTest').value);
+  const list = S.sendLog.filter(x => !t || x.testId === t.id).sort((a, b) => String(a.code).localeCompare(String(b.code)));
+  $('sLog').querySelector('tbody').innerHTML = list.map(x => `<tr><td class="tiny">${esc(x.id)}-v${x.ver}</td><td>${esc(x.code)}</td><td class="tiny">${esc(testName(S.tests.find(y => y.id === x.testId) || { title: x.testId }))}</td><td><b class="${['실패', '결과 불명'].includes(x.status) ? 'or' : ''}">${esc(x.status)}</b></td><td class="tiny">${esc(String(x.at || '').slice(5, 16).replace('T', ' '))}</td><td class="tiny">${(x.hist || []).map(h => `v${h.ver} ${esc(h.status)}`).join(' → ')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">아직 내보낸 건이 없습니다.</td></tr>';
+}
+
+// ------------------------------------------------ 백업·복구
+let bkData = null;
+async function snapshot() {
+  const [tests, roster, results, weekly, banks, settings, omrRoll, omrHold, sendLog] = await Promise.all([S.db.listTests(), S.db.getRoster(), S.db.listResults(), S.db.listWeekly(), S.db.listBanks(), S.db.getSettings(), S.db.listDocs('omrRoll'), S.db.listDocs('omrHold'), S.db.listDocs('sendLog')]);
+  return makeBackup({ tests, roster, results, weekly, banks, settings, omrRoll, omrHold, sendLog });
+}
+function initBackup() {
+  $('bkDown').onclick = async () => {
+    const b = await snapshot();
+    download(`백업_손민경국어_${today()}_${new Date().toTimeString().slice(0, 5).replace(':', '')}.json`, JSON.stringify(b), 'application/json');
+    $('bkDownMsg').textContent = `시험 ${b.counts.tests} · 학생 ${b.counts.roster} · 채점 ${b.counts.results} · 결시 ${b.counts.omrRoll} · 보류 ${b.counts.omrHold} · 발송 대장 ${b.counts.sendLog}`;
+  };
+  $('bkCheck').onclick = async () => {
+    const f = $('bkFile').files[0]; if (!f) { toast('백업 파일을 고르세요'); return; }
+    let b = null; try { b = JSON.parse(await f.text()); } catch { }
+    const errs = checkBackup(b);
+    if (errs.length) { $('bkInfo').innerHTML = `<p class="msg err">${esc(errs.join(' '))}</p>`; $('bkRestore').hidden = true; bkData = null; return; }
+    bkData = b;
+    const now = scoreFingerprint(S.tests, S.results), then = scoreFingerprint(b.data.tests, b.data.results);
+    const A = new Set(now), B = new Set(then);
+    const add = then.filter(x => !A.has(x)).length, gone = now.filter(x => !B.has(x)).length;
+    $('bkInfo').innerHTML = `<p>백업 시각 <b>${esc(b.at.slice(0, 16).replace('T', ' '))}</b> · 시험 ${b.counts.tests} · 학생 ${b.counts.roster} · 채점 ${b.counts.results} · 결시 ${b.counts.omrRoll} · 보류 ${b.counts.omrHold} · 발송 대장 ${b.counts.sendLog}</p>
+      <p class="tiny">지금과 비교한 확정 점수·오답: 같음 ${then.length - add}건 · 백업에만 ${add}건 · 지금에만 ${gone}건${add || gone ? ' <span class="or">— 복구하면 지금에만 있는 기록은 사라집니다(복구 전 자동 백업으로 되돌릴 수 있음)</span>' : ''}</p>`;
+    $('bkRestore').hidden = false; $('bkRestore').dataset.arm = '';
+    $('bkRestore').textContent = '이 백업으로 복구';
+  };
+  $('bkRestore').onclick = async () => {
+    if (!bkData) return;
+    const btn = $('bkRestore');
+    if (btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '정말 복구(지금 상태를 먼저 자동 백업)'; setTimeout(() => { btn.dataset.arm = ''; btn.textContent = '이 백업으로 복구'; }, 6000); return; }
+    btn.disabled = true;
+    const cur = await snapshot();
+    download(`복구전_자동백업_${today()}_${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.json`, JSON.stringify(cur), 'application/json');
+    await restoreFrom(bkData.data, cur.data);
+    await loadAll(); await publishPublic([]); const n = await rebuildReports();
+    btn.disabled = false; btn.hidden = true;
+    const same = JSON.stringify(scoreFingerprint(S.tests, S.results)) === JSON.stringify(scoreFingerprint(bkData.data.tests, bkData.data.results));
+    $('bkInfo').innerHTML += `<p class="msg ${same ? 'ok' : 'err'}">복구했습니다 · 리포트 ${n}개 갱신 · 확정 점수·오답이 백업과 ${same ? '일치' : '다름 — 다시 확인 필요'}</p>`;
+    renderTests(); fillTestSelect();
+  };
+}
+async function restoreFrom(d, cur) {
+  const ids = (a, f = x => x.id) => new Set((a || []).map(f));
+  const B = { tests: ids(d.tests), results: ids(d.results, r => `${r.testId}__${r.code}`), weekly: ids(d.weekly), banks: ids(d.banks, b => b.testId) };
+  for (const t of cur.tests) if (!B.tests.has(t.id)) await S.db.deleteTest(t.id);
+  const goneR = cur.results.map(r => `${r.testId}__${r.code}`).filter(k => !B.results.has(k));
+  if (goneR.length) await S.db.deleteResultKeys(goneR);
+  for (const w of cur.weekly) if (!B.weekly.has(w.id)) await S.db.deleteWeekly(w.id);
+  for (const b of cur.banks) if (!B.banks.has(b.testId)) await S.db.deleteBank(b.testId);
+  for (const t of d.tests) await S.db.saveTest(t);
+  if (d.results.length) await S.db.saveResults(d.results);
+  await S.db.saveRoster(d.roster);
+  for (const w of d.weekly || []) await S.db.saveWeekly(w);
+  for (const b of d.banks || []) await S.db.saveBank(b);
+  await S.db.saveSettings(d.settings || {});
+  for (const c of ['omrRoll', 'omrHold', 'sendLog']) {
+    const keep = ids(d[c]); const gone = (cur[c] || []).map(x => x.id).filter(i => !keep.has(i));
+    if (gone.length) await S.db.deleteDocs(c, gone);
+    if ((d[c] || []).length) await S.db.saveDocs(c, d[c]);
+  }
 }
 
 // ------------------------------------------------ 클리닉지 (유사 문항 은행 + 학생별 자동 조립 + 인쇄 전 검사)

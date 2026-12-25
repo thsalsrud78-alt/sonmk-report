@@ -52,6 +52,11 @@ function demoStore() {
     async listBanks() { return Object.values(get('banks', {})); },
     async saveBank(b) { const a = get('banks', {}); a[b.testId] = b; put('banks', a); },
     async deleteBank(id) { const a = get('banks', {}); delete a[id]; put('banks', a); },
+    // 방학 OMR 운영(선생님만): 결시(omrRoll)·보류(omrHold)·발송 대장(sendLog) 등 — 문서 하나 = id 하나
+    async listDocs(c) { return Object.entries(get('x:' + c, {})).map(([id, v]) => ({ id, ...v })); },
+    async saveDocs(c, list) { const a = get('x:' + c, {}); for (const { id, ...v } of list) a[id] = v; put('x:' + c, a); },
+    async deleteDocs(c, ids) { const a = get('x:' + c, {}); ids.forEach(i => delete a[i]); put('x:' + c, a); },
+    async deleteResultKeys(keys) { const a = get('results', {}); keys.forEach(k => delete a[k]); put('results', a); },
     async getConf() { return get('conf', {}); },
     async saveConf(c) { put('conf', c); },
     // 모닝크루 퀴즈 게임 (quiz.html이 같은 저장소를 읽는다)
@@ -124,6 +129,11 @@ async function fireStore() {
     saveBank: b => fs.setDoc(d('clinicBank', b.testId), b),
     deleteBank: id => fs.deleteDoc(d('clinicBank', id)),
     // 선생님 설정(모닝크루 시작일·분석표 기간): 선생님만
+    // 방학 OMR 운영(선생님만): 규칙 맨 아래 '선생님만' 칸에 들어간다
+    async listDocs(c) { return (await fs.getDocs(col(c))).docs.map(x => ({ id: x.id, ...x.data() })); },
+    saveDocs: (c, list) => chunks(list.map(({ id, ...v }) => b => b.set(d(c, id), v))),
+    deleteDocs: (c, ids) => chunks(ids.map(id => b => b.delete(d(c, id)))),
+    deleteResultKeys: keys => chunks(keys.map(k => b => b.delete(d('results', k)))),
     async getConf() { const s = await fs.getDoc(d('conf', 'main')); return s.exists() ? s.data() : {}; },
     saveConf: c => fs.setDoc(d('conf', 'main'), c),
     async savePublic(students, open) {
