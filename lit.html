@@ -519,7 +519,7 @@ function finish() {
     saveLit(WT, cls, cur + 1, right, qs.length, score, wrong.map(q => q.h || (q.t ? q.p[q.a] : q.w) || '개념어'), crs.m)
       .then(() => { $('saved').className = 'msg ok'; $('saved').textContent = '✓ 내 기록에 쌓였어요.'; })
       .catch(() => { $('saved').className = 'msg err'; $('saved').textContent = '인터넷이 불안정해 이번 판 기록을 쌓지 못했어요. 한 번 더 풀어 보면 다시 쌓여요.'; });
-  } else if (PARENT) { $('saved').textContent = '학부모님이 푸신 기록은 자녀 리포트에 섞이지 않아요.'; }
+  } else if (PARENT) { $('saved').textContent = '이 기록은 선생님이 볼 수 없고, 자녀 리포트에도 남지 않아요.'; }
 }
 document.querySelector('.ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; cls = b.dataset.c; ls.set('cls', cls); drawWeeks(); };
 $('weeks').onclick = e => { const b = e.target.closest('.wk'); if (b && !b.disabled) openMenu(+b.dataset.k); };
@@ -533,8 +533,8 @@ $('again').onclick = () => start(cur); $('home2').onclick = () => openMenu(cur);
 if (PARENT) {
   $('need').hidden = true; $('need').style.display = 'none'; $('rneed').hidden = true; $('how2').textContent = '안 푼 문항과 틀린 문항이 먼저 나와요. 시간 제한은 없어요.';
   document.title = '개념어 앱 · 학부모님도 풀어 보기'; $('h1').textContent = '학부모님도 풀어 보세요'; $('h1').style.fontSize = '30px'; $('nickBox').hidden = true;
-  $('ld').innerHTML = '아이가 이번 겨울에 외우는 말들이에요.<br>시간 제한 없이 편하게 풀어 보세요.';
-  $('ch0').innerHTML = '1주차는 지금 풀어 보실 수 있어요.<br><b>푸신 기록은 자녀 리포트에 섞이지 않아요.</b>';
+  $('ld').innerHTML = '아이가 매주 어떤 내용을 공부하는지<br>직접 보실 수 있어요.<br>풀어 보시고 아이와 이야기 나눠 보세요.';
+  $('ch0').innerHTML = '<b>학부모님이 푸신 기록은 선생님이 볼 수 없어요.</b><br>시간 제한도 없으니 편하게 풀어 보세요.<br>1주차는 지금, 다음 주차는 매주 수요일에 열려요.';
 }
 $('lkF').onsubmit = e => { e.preventDefault(); tryPin(PARENT); }; $('lkPa').onclick = () => tryPin(!PARENT); $('lkR').onclick = () => enter();
 if (PARENT) { $('lkS').textContent = '학부모님으로 들어가기'; $('lkPa').textContent = '학생으로 들어가기'; }
