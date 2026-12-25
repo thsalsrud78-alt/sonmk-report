@@ -247,6 +247,7 @@
         <h2>문학 개념어 앱</h2>
         <p class="muted">학생이 자기 리포트 링크의 ‘개념어 앱’으로 들어와 푼 기록입니다. <b>✓</b> 한 주에 6판(한 판 10문항 이상)을 채움 · 숫자는 지금까지 푼 판. 칸에 마우스를 올리면 영역별 최고 정답률이 보입니다. <span class="or">✗</span> 열렸는데 안 풂 · · 아직 안 열림. 학부모 리포트에도 같은 내용이 바로 보입니다.</p>
         <div class="row" style="margin-top:0"><button class="sub" id="aLitLoad">기록 새로 불러오기</button><button class="sub" id="aLitCopy">표 복사</button><span class="muted" id="aLitMsg"></span></div>
+        <p class="msg" id="aLitGate"></p>
         <div class="scroll"><table id="aLit"><thead></thead><tbody></tbody></table></div>
       </div>
     </section>
@@ -468,9 +469,10 @@
 import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
 import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
-import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES, NEED as LIT_NEED, playsOf } from './js/lit-data.js?v=4';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES, NEED as LIT_NEED, playsOf } from './js/lit-data.js?v=5';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
+import { litTokenOf, publishLitGate } from './js/lit-gate.js?v=5';
 import { classStats, dailyText, smsBytes, attendsOn, beforeStart, schedText, crewWeeks, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
@@ -511,6 +513,7 @@ const byPhone = p => (p ? S.roster.find(s => s.phone === p) : null);
   $('app').hidden = false;
   await loadAll();
   initTabs(); initWeekly(); initTests(); initRoster(); initGrade(); initDaily(); initClinic(); initSheet(); initAtt(); initPrint(); initAuto(); initHex(); initQuiz(); initNotes(); initSend(); initBackup();
+  syncLitGate();
 })();
 
 async function loadAll() {
@@ -535,6 +538,7 @@ async function publishPublic(keyTests) {
       .map(t => ({ id: t.id, week: t.week || null, round: t.round || null, title: testName(t), date: t.date, n: t.answers.length, ox: !!t.ox, due: t.due || '' })) };
   }
   await S.db.savePublic(students, open);
+  await syncLitGate();
   const openIds = new Set(Object.values(open).flatMap(v => v.tests.map(t => t.id)));
   const kt = (keyTests || S.tests).filter(t => openIds.has(t.id));
   if (kt.length) {
@@ -545,6 +549,17 @@ async function publishPublic(keyTests) {
     }
     await S.db.saveKeys(keys);
   }
+}
+
+// 개념어 앱 입장 번호(학부모 뒷번호): 명단이 바뀔 때와 관리 화면을 열 때 맞춰 둔다
+async function syncLitGate(force) {
+  if (isDemo) return;
+  const el = $('aLitGate');
+  try {
+    const r = await publishLitGate(S.db, S.roster.filter(s => s.classes.some(c => GROUP_OF[c] === '상산')), initials, force);
+    el.className = r.none.length ? 'msg err' : 'msg ok';
+    el.textContent = `QR 입장: 상산고반 ${r.n}명이 학부모 뒷번호로 들어올 수 있습니다.` + (r.none.length ? ` 뒷번호가 없어 못 들어오는 학생: ${r.none.join(', ')} (명단에 4자리를 넣어 주세요)` : '');
+  } catch (e) { el.className = 'msg err'; el.textContent = 'QR 입장 번호를 맞추지 못했습니다: ' + (e.code || e.message); }
 }
 
 function initTabs() {
@@ -1555,7 +1570,7 @@ let litCache = {};
 const LIT_CLS = s => (s.classes.includes('상산고반') ? 'S' : s.classes.includes('연합 토반') ? 'U' : 'T');
 async function loadLit(students) {
   $('aLitMsg').textContent = '불러오는 중…';
-  await Promise.all(students.map(async s => { try { litCache[s.token] = (await S.db.listReceipts(s.token)).map(litFromReceipt).filter(Boolean); } catch { litCache[s.token] = litCache[s.token] || []; } }));
+  await Promise.all(students.map(async s => { try { litCache[s.token] = (await Promise.all([s.token, await litTokenOf(s.token)].map(t => S.db.listReceipts(t)))).flat().map(litFromReceipt).filter(Boolean); } catch { litCache[s.token] = litCache[s.token] || []; } }));
   $('aLitMsg').textContent = `${new Date().toTimeString().slice(0, 5)} 기준`;
 }
 async function renderLit(force) {

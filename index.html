@@ -75,6 +75,7 @@
   <div id="demoNote" class="demo" hidden>체험 모드 화면입니다. <a href="admin.html">관리 페이지</a>에서 시험·명단을 넣고 채점하면 여기서 볼 수 있습니다.</div>
 
   <a id="litGo" class="quizgo" hidden><b>문학 개념어 앱</b><span>이번 주 외운 것 확인하러 가기 →</span></a>
+  <a id="litPa" class="quizgo" href="lit.html?parent" hidden><b>학부모님도 풀어 보기</b><span>아이가 외우는 개념어, 시간 제한 없이 →</span></a>
   <a id="quizGo" class="quizgo" hidden><b>모닝크루 · 오늘의 퀴즈</b><span>읽기 자료를 읽었다면 OX 퀴즈로 출석 체크 →</span></a>
 
   <section id="upBox" class="up" hidden>
@@ -110,8 +111,9 @@
 
 <script type="module">
 import { store, isDemo } from './js/store.js';
-import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES, NEED as LIT_NEED, playsOf } from './js/lit-data.js?v=4';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES, NEED as LIT_NEED, playsOf } from './js/lit-data.js?v=5';
 import { litFromReceipt } from './js/store.js';
+import { litTokenOf } from './js/lit-gate.js?v=5';
 import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions, roundLabel, isMissed, MOCK_AREAS, AREA_NAME } from './js/core.js';
 import { readOMR } from './js/omr-reader.js';
 import { Q, MAX_Q, sheetsFor } from './js/omr-layout.js';
@@ -223,13 +225,14 @@ async function initUpload() {
   const db = await store();
   const me = await db.getStudent(token).catch(() => null);
   if (!me) return;
-  if (me.groups.includes('상산')) { const q = $('litGo'); q.href = 'lit.html' + location.hash; q.hidden = false; }
+  if (me.groups.includes('상산')) { const q = $('litGo'); q.href = 'lit.html' + location.hash; q.hidden = false; $('litPa').href = 'lit.html?parent' + location.hash; $('litPa').hidden = false; }
   if (me.groups.includes('모닝')) { const q = $('quizGo'); q.href = 'quiz.html' + location.search + location.hash; q.hidden = false; }
   const LBL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
   const tests = (await Promise.all(me.groups.map(g => db.listOpen(g).then(ts => ts.map(t => ({ ...t, group: g, label: `${LBL[g]} ${t.title}` }))).catch(() => [])))).flat();
   // 낸 기록은 서버(내 링크 아래)에 남는다. 다른 기기에서 열어도 '제출 완료'가 보인다. (개념어 앱 기록도 여기에 있다)
   let receipts = {};
   try { for (const r of await db.listReceipts(token)) receipts[r.testId] = r; } catch {}
+  if (me.groups.includes('상산')) try { for (const r of await db.listReceipts(await litTokenOf(token))) receipts[r.testId] = r; } catch {}   // 개념어 앱 전용 기록
   RECEIPTS = receipts; if (LAST_REP) render(LAST_REP);
   if (!tests.length) return;
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };

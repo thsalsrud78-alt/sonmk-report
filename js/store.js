@@ -141,7 +141,7 @@ async function fireStore() {
       const keep = new Set(students.map(x => x.token));
       await chunks([
         ...students.map(x => b => b.set(d('students', x.token), { code: x.code, groups: x.groups, ph: x.ph || '' })),
-        ...old.filter(id => !keep.has(id)).map(id => b => b.delete(d('students', id))),
+        ...old.filter(id => !keep.has(id) && !/^L[0-9a-f]{24}$/.test(id)).map(id => b => b.delete(d('students', id))),
         ...Object.entries(open).map(([g, v]) => b => b.set(d('open', g), v)),
       ]);
     },

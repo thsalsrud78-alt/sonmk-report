@@ -1,5 +1,5 @@
 // 문학 선지 함정 찾기 — 기본 문항(Claude 작성, 선생님 검토 전)과 주차 구성
-import { TRAP } from './lit-trap.js?v=3';
+import { TRAP } from './lit-trap.js?v=5';
 export const SETS={
 A:{t:'현대시 개념어',c:'화자·심상·객관적 상관물·감정 이입·역설·반어',q:[
 {w:'김소월, 「진달래꽃」',x:'나 보기가 역겨워\n가실 때에는\n죽어도 아니 눈물 흘리우리다',p:['마지막 행은','겉으로 하는 말과 속뜻이 반대되는','역설적 표현으로','이별의 슬픔을 절제한다'],a:2,e:'겉말과 속뜻이 반대인 것은 반어다. 역설은 표현 자체가 모순된 것이다.'},
@@ -72,9 +72,9 @@ export const WEEKS = {
 export const defaultItems = (bank, k) => WEEKS[bank][k][1].flatMap(s => SETS[s].q.map(q => ({ ...q })));
 export const conceptsOf = (bank, k) => { const s = WEEKS[bank][k][1]; return s.length > 2 ? '모든 주차 개념어' : s.map(x => SETS[x].c).filter(Boolean).join(' · '); };
 
-// 상산고반 주차별 코스(개념어 책 쪽수 = 암기 범위 브로슈어와 같다). s = 한 문항 초
+// 상산고반 주차별 코스(개념어 책 쪽수 = 암기 범위 브로슈어와 같다). s = 한 문항 초. 한 판 문항 수는 학생이 고른다
 export const COURSES = [
-  { k: 'trap', m: 't', t: '선지 함정 찾기', d: '이번 주 개념어로 만든 선지', s: 20 },
+  { k: 'trap', m: 't', t: '선지 함정 찾기', d: '지문 속 개념어·시가·소설 용어', s: 25 },
   { k: 'concept', m: 'c', t: '개념어', d: '뜻 보고 개념어 고르기', s: 15 },
   { k: 'seon', m: 's', t: '선지 낱말', d: '선지에 나오는 낱말 뜻', s: 12 },
   { k: 'siga', m: 'g', t: '고전 시가 어휘', d: '원문 구절에서 뜻 고르기', s: 15 },
