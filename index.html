@@ -442,6 +442,15 @@ function wrongList(tests, showDiff) {
   return list.slice(0, 5).map(one).join('') + (list.length > 5 ? `<details class="more"><summary>이전 ${list.length - 5}회 틀린 문항</summary>${list.slice(5).map((t, i) => one(t, 1)).join('')}</details>` : '');
 }
 const latest = ts => ts[ts.length - 1];
+// 독서+문학반 유형별 누적 정답률: 영역마다 묶어 보여 주고, 먼저 보완할 유형은 주황 + 연습 방법. (예전에 만든 리포트에는 types가 없다)
+function unionTypes(u) {
+  const ts = u.types || [], weak = u.weak || [];
+  if (!ts.length) return '';
+  const wk = new Set(weak.map(w => w.type));
+  const areas = [...new Set([...['독서', '문학', '문법'], ...ts.map(x => x.area)])].filter(a => ts.some(x => x.area === a));
+  return `<h3 style="font-size:15px;margin:16px 0 4px">유형별 정답률 (누적)</h3>${areas.map(a => `<p class="muted" style="margin:10px 0 2px"><b>${esc(a || '기타')}</b></p>${bars(ts.filter(x => x.area === a), 'type', wk)}`).join('')}
+      ${weak.length ? `<div class="clin"><b>먼저 보완할 유형</b>${weak.map(w => `<p style="margin:6px 0 0"><span class="tag or">${esc(w.type)}</span> ${esc(w.tip)}</p>`).join('')}</div>` : ''}`;
+}
 // 출결·제출 한눈에: 주차마다 한 줄, 그 주 1회~주당 회차 칸 (아직 안 한 회차는 빈칸)
 function attGrid(grid, per, weeksN, word, group) {
   const st = c => ((c.state === 'miss' || c.state === 'todo') && c.id && RECEIPTS[c.id] ? 'pend' : c.state);
@@ -516,6 +525,7 @@ function render(r) {
       ${rounds(u.tests, '회차')}
       <h3 style="font-size:15px;margin:16px 0 4px">난도별 정답률</h3>${bars(u.byDiff.filter(d => d.tried), 'diff')}
       ${u.byArea.length ? `<h3 style="font-size:15px;margin:16px 0 4px">영역별 정답률</h3>${bars(u.byArea, 'area')}` : ''}
+      ${unionTypes(u)}
       <div class="clin"><b>이번 클리닉</b>${u.clinic ? `<p style="margin:6px 0 0"><span class="tag or">${esc(u.clinic.level)}</span>${u.clinic.focus ? `<span class="tag">${esc(u.clinic.focus)}</span>` : ''} ${esc(u.clinic.desc)}</p>` : '<p style="margin:6px 0 0">실전 모의고사가 더 쌓이면 단계를 정합니다.</p>'}<p class="muted" style="margin:8px 0 0">클리닉 시간에 이 단계의 보완 문제를 개별로 드립니다.</p></div>
       <h3 style="font-size:15px;margin:16px 0 0">회차별 틀린 문항</h3>${wrongList(u.tests, true)}</section>`);
   }

@@ -266,11 +266,13 @@ export function buildReport(student, tests, results, st = {}, weekly = [], setti
     }
     const ar = Object.entries(byArea).filter(([, v]) => v.tried >= 5).map(([k, v]) => [k, 1 - v.wrong / v.tried]).sort((a, b) => a[1] - b[1]);
     const focus = ar.length >= 2 && ar[1][1] - ar[0][1] >= 0.1 ? ar[0][0] : ar.length ? '독서·문학' : '';
+    const utl = typeTable(ent), uweak = weakOf(utl, 3);   // 유형별 누적 정답률, 먼저 보완할 유형(3문항 이상·정답률 60% 이하)
     rep.union = {
       grid: attendanceGrid(student, '연합', tests, results), per: perWeekOf('연합', settings), weeksN: WEEKS.연합,
       tests: ent.map(e => testRow(e, st)),
       byDiff: Object.entries(byDiff).map(([d, v]) => ({ diff: d, ...v })),
       byArea: Object.entries(byArea).map(([area, v]) => ({ area, ...v })),
+      types: utl, weak: uweak.map(w => ({ type: w, tip: TIPS[w] || '' })),
       clinic: level ? { level, desc: LEVELS[level], focus } : null,
     };
   }
