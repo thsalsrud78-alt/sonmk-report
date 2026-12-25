@@ -312,7 +312,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // 학부모님용 입장(lit.html?parent): 학생 기록과 섞이지 않게 저장 칸을 따로 쓰고, 리포트에는 남기지 않는다. 시간 제한도 없다
 const PARENT = new URLSearchParams(location.search).has('parent'), LSK = PARENT ? 'sonmk-litp:' : 'sonmk-lit:';
 const ls = { get(k, d) { try { const v = localStorage.getItem(LSK + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(LSK + k, JSON.stringify(v)); } catch {} } };
-const demo = new URLSearchParams(location.search).has('demo') || !FIREBASE.apiKey;
+const demo = (new URLSearchParams(location.search).has('demo') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) || !FIREBASE.apiKey;   // 실제 사이트에서는 ?demo로 입장 확인을 건너뛸 수 없다
 let LIM = 15000, N = 10; const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const docId = (bank, k) => `${bank}${k + 1}`;
 const fmt = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
