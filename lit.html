@@ -191,7 +191,7 @@ body.k .acts .sub{display:block;width:100%;min-height:48px;margin-top:10px;font-
 <p class="msg" id="who" hidden></p>
 <div class="ctabs" role="group" aria-label="반 고르기" hidden><button data-c="S">상산고<br>문학반</button></div>
 <div class="weeks sheet" id="weeks"></div>
-<p class="how">주차는 그 주 수업이 시작될 때 열립니다.</p>
+<p class="how">새 주차는 매주 수요일 저녁 6시에 열립니다.</p>
 <img class="son" src="img/lit/son.webp" width="800" height="233" alt="국어는 손민경">
 </section>
 
@@ -246,7 +246,7 @@ body.k .acts .sub{display:block;width:100%;min-height:48px;margin-top:10px;font-
 
 <script type="module">
 import { FIREBASE, TEACHER_HASH } from './js/config.js';
-import { CLASSES, WEEKS, defaultItems, conceptsOf } from './js/lit-data.js';
+import { CLASSES, WEEKS, defaultItems, conceptsOf } from './js/lit-data.js?v=2';
 import { store, saveLit, litFromReceipt } from './js/store.js';
 {
 const $ = i => document.getElementById(i);
