@@ -17,10 +17,11 @@
 </style>
 </head>
 <body>
-<div class="bar"><span id="what"></span><button id="printBtn">인쇄</button><span class="note" id="printNote"></span><span>용지 A4 · 배율 100%(실제 크기) · 여백 없음</span></div>
+<div class="bar"><span id="what"></span><button id="pdfBtn">PDF 받기</button><button id="printBtn">인쇄</button><span class="note" id="printNote"></span><span>용지 A4 · 배율 100%(실제 크기) · 여백 없음</span></div>
 <div id="pages"></div>
 <script type="module">
 import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME, NAME_BOX, VER_MARK, SHEET, phoneBubble, nameBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
+import { svgsToPDF, saveFile } from './js/omr-pdf.js';
 
 const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
 const WEEKS = { 모닝: 4, 상산: 8, 연합: 8, 매운: 8 };          // 전체 주차
@@ -168,6 +169,15 @@ document.getElementById('pages').innerHTML = p.sheets.map(sheetSVG).join('');
 document.getElementById('printBtn').onclick = () => {
   try { window.print(); } catch (e) {}
   setTimeout(() => { document.getElementById('printNote').textContent = '인쇄 창이 안 뜨면: 이 화면이 미리보기 안이라 막힌 것입니다. 받은 PDF를 인쇄하거나, 실제 사이트에서 여세요.'; }, 800);
+};
+// 인쇄 창 없이 PDF 파일로 받기 (관리 화면의 'PDF 받기'도 이 함수를 부른다)
+const pdfName = `OMR ${p.title}.pdf`.replace(/×/g, '').replace(/~/g, '-').replace(/[^0-9A-Za-z가-힣 ._()-]/g, '').replace(/\s+/g, ' ');
+window.omrPDF = async onPage => ({ blob: await svgsToPDF([...document.querySelectorAll('svg.sheet')], onPage), name: pdfName });
+document.getElementById('pdfBtn').onclick = async e => {
+  const b = e.currentTarget, note = document.getElementById('printNote'); b.disabled = true;
+  try { const r = await window.omrPDF((i, n) => { note.textContent = `PDF 만드는 중… ${i}/${n}장`; }); saveFile(r.blob, r.name); note.textContent = `${p.sheets.length}장 PDF를 받았습니다.`; }
+  catch (err) { note.textContent = 'PDF를 만들지 못했습니다. 장수를 줄여 다시 해 보세요.'; }
+  b.disabled = false;
 };
 document.documentElement.dataset.ready = '1';
 </script>
