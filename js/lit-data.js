@@ -72,15 +72,18 @@ export const WEEKS = {
 export const defaultItems = (bank, k) => WEEKS[bank][k][1].flatMap(s => SETS[s].q.map(q => ({ ...q })));
 export const conceptsOf = (bank, k) => { const s = WEEKS[bank][k][1]; return s.length > 2 ? '모든 주차 개념어' : s.map(x => SETS[x].c).filter(Boolean).join(' · '); };
 
-// 상산고반 주차별 코스(개념어 책 쪽수 = 암기 범위 브로슈어와 같다). n = 한 판 문항 수, s = 한 문항 초
+// 상산고반 주차별 코스(개념어 책 쪽수 = 암기 범위 브로슈어와 같다). s = 한 문항 초
 export const COURSES = [
-  { k: 'trap', m: 't', t: '선지 함정 찾기', d: '이번 주 개념어로 만든 선지', n: 10, s: 20 },
-  { k: 'concept', m: 'c', t: '개념어', d: '뜻 보고 개념어 고르기', n: 10, s: 15 },
-  { k: 'seon', m: 's', t: '선지 낱말', d: '선지에 나오는 낱말 뜻', n: 10, s: 12 },
-  { k: 'siga', m: 'g', t: '고전 시가 어휘', d: '원문 구절에서 뜻 고르기', n: 10, s: 15 },
-  { k: 'soseol', m: 'n', t: '고전 소설 어휘', d: '소설 속 문장에서 뜻 고르기', n: 10, s: 15 },
-  { k: 'poem', m: 'p', t: '고전 시가 작품', d: '작품 함정 선지 + 원문 풀이', n: 10, s: 30 },
+  { k: 'trap', m: 't', t: '선지 함정 찾기', d: '이번 주 개념어로 만든 선지', s: 20 },
+  { k: 'concept', m: 'c', t: '개념어', d: '뜻 보고 개념어 고르기', s: 15 },
+  { k: 'seon', m: 's', t: '선지 낱말', d: '선지에 나오는 낱말 뜻', s: 12 },
+  { k: 'siga', m: 'g', t: '고전 시가 어휘', d: '원문 구절에서 뜻 고르기', s: 15 },
+  { k: 'soseol', m: 'n', t: '고전 소설 어휘', d: '소설 속 문장에서 뜻 고르기', s: 15 },
+  { k: 'poem', m: 'p', t: '고전 시가 작품', d: '작품 함정 선지 + 원문 풀이', s: 30 },
 ];
+// 한 주 완료 기준: 10문항 이상 푼 판이 6판. 문항 수는 학생이 고른다(최소 10)
+export const NEED = 6, MINQ = 10, COUNTS = [10, 20, 30, 40, 50];
+export const playsOf = recs => recs.filter(x => x.total >= MINQ).length;
 export const PAGES = [
   { concept: '3~10', seon: '53~54', siga: '61~62', soseol: '73~74', poem: '87~93' },
   { concept: '10~16', seon: '55', siga: '63~64', soseol: '75~76', poem: '94~100' },

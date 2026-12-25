@@ -244,8 +244,8 @@
       <p class="muted">주차 칸: 낸 회차/그 주 회차, 아래는 1회부터 차례로 — ✓ 제출 · <span class="or">늦</span> 마감 뒤 · <span class="or">✗</span> 미제출 · ○ 사진 제출(채점 대기) · – 수업 없는 날·수강 시작 전 · · 아직 등록 안 한 회차<br>모닝크루 <b>완주</b>: 그 학생이 듣는 요일에 모두 나온 주. 월·금만 들으면 월·금만 나와도 완주입니다. 완주율 = 완주한 주 ÷ 끝난 주(듣는 날이 없는 주는 뺌)</p>
       <div class="scroll"><table id="aTable"><thead></thead><tbody></tbody></table></div>
       <div id="aLitBox" hidden>
-        <h2>문학 개념어 앱 (선지 함정 찾기)</h2>
-        <p class="muted">학생이 자기 리포트 링크의 ‘개념어 앱’으로 들어와 푼 기록입니다. 칸 = 그 주 최고 기록(맞힌 수/문항 수) · 푼 횟수. <span class="or">✗</span> 열렸는데 안 풂 · · 아직 안 열림. 학부모 리포트에도 같은 내용이 바로 보입니다.</p>
+        <h2>문학 개념어 앱</h2>
+        <p class="muted">학생이 자기 리포트 링크의 ‘개념어 앱’으로 들어와 푼 기록입니다. <b>✓</b> 한 주에 6판(한 판 10문항 이상)을 채움 · 숫자는 지금까지 푼 판. 칸에 마우스를 올리면 영역별 최고 정답률이 보입니다. <span class="or">✗</span> 열렸는데 안 풂 · · 아직 안 열림. 학부모 리포트에도 같은 내용이 바로 보입니다.</p>
         <div class="row" style="margin-top:0"><button class="sub" id="aLitLoad">기록 새로 불러오기</button><button class="sub" id="aLitCopy">표 복사</button><span class="muted" id="aLitMsg"></span></div>
         <div class="scroll"><table id="aLit"><thead></thead><tbody></tbody></table></div>
       </div>
@@ -468,7 +468,7 @@
 import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
 import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
-import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES } from './js/lit-data.js?v=3';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES, NEED as LIT_NEED, playsOf } from './js/lit-data.js?v=4';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
 import { classStats, dailyText, smsBytes, attendsOn, beforeStart, schedText, crewWeeks, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
@@ -1573,9 +1573,9 @@ async function renderLit(force) {
       if (pre) return '<td class="muted">–</td>';
       if (open) opened++;
       if (!mine.length) return `<td class="${open ? 'hlc' : 'muted'}">${open ? '<span class="or">✗</span>' : '·'}</td>`;
-      done++;
+      const n = playsOf(mine), fin = n >= LIT_NEED; if (fin) done++;
       const tip = LIT_COURSES.map(c => { const m = mine.filter(x => x.mode === c.m); return m.length ? `${c.t} 최고 ${Math.round(Math.max(...m.map(x => x.right / (x.total || 1))) * 100)}% (${m.length}번)` : `${c.t} 안 풂`; }).join('\n');
-      return `<td title="${esc(tip)}"><b>${new Set(mine.map(x => x.mode)).size}/${LIT_COURSES.length}영역</b> <span class="muted">${mine.length}번</span></td>`;
+      return `<td class="${fin ? '' : 'hlc'}" title="${esc(tip)}">${fin ? `<b>✓</b> <span class="muted">${n}판</span>` : `<b>${n}/${LIT_NEED}판</b>`}</td>`;
     });
     return `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td>${cells.join('')}<td><b>${done}/${opened}</b></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">이 반 학생이 없습니다.</td></tr>';
