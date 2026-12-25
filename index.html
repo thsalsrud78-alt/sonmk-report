@@ -294,7 +294,9 @@ async function initUpload() {
       read.flags = read.flags.filter(x => x.n <= lo || x.n > hi).concat((r.flags || []).filter(x => x.n <= t.n));
       read.sheets[r.sheet] = true; read.thumbs[r.sheet] = tc; read.thumb = tc; read.r = r; read.note = note;
       // OMR 휴대폰 번호가 이 링크 학생의 번호인지 (번호는 서버에 없고 지문만 있다)
-      read.phoneOk = !r.phone ? 'none' : !me.ph ? 'ok' : (await sha256(`${token}:${r.phone}`)) === me.ph ? 'ok' : 'diff';
+      if (r.phone) read.phone = r.phone;
+      if (r.name) read.name = r.name;
+      await checkPhone(me);
       renderRead(t, me);
     } catch (e) { $('upRes').innerHTML = '<p class="msg err">파일을 열지 못했습니다. 다시 찍거나 다른 파일을 골라 주세요.</p>'; }
     input.value = '';
@@ -302,6 +304,17 @@ async function initUpload() {
   $('upCam').onchange = () => onFile($('upCam'));
   $('upFile').onchange = () => onFile($('upFile'));
 
+  // ok 내 번호와 같음 · new 선생님이 아직 모르는 번호(이번에 등록) · diff 내 번호와 다름 · none 8자리가 안 됨
+  async function checkPhone(me) {
+    const p = /^\d{8}$/.test(read.phone || '') ? read.phone : '';
+    read.phoneOk = !p ? 'none' : !me.ph ? 'new' : (await sha256(`${token}:${p}`)) === me.ph ? 'ok' : 'diff';
+  }
+  const idText = () => ({
+    ok: `<b>휴대폰 번호 확인 ✓</b> <span class="muted">내 번호와 같습니다.</span>`,
+    new: `<span class="or"><b>이 번호가 내 휴대폰 번호가 맞는지 꼭 확인하세요.</b></span> <span class="muted">틀리면 아래 칸에서 고치세요. 제출하면 내 번호로 등록됩니다.</span>`,
+    diff: `<span class="or"><b>등록된 내 번호와 다릅니다.</b> 내 답안지가 맞는지, 번호를 바르게 칠했는지 확인하고 아래 칸에서 고치세요.</span>`,
+    none: `<span class="or"><b>휴대폰 번호가 없으면 제출할 수 없습니다.</b> 아래 칸에 010 뒤 8자리를 넣거나, OMR에 진하게 칠하고 다시 찍어 주세요.</span>`,
+  }[read.phoneOk]);
   function renderRead(t, me) {
     const { r } = read;
     const fl = Object.fromEntries((read.flags || []).map(x => [x.n, x]));
@@ -309,11 +322,10 @@ async function initUpload() {
     const miss = Array.from({ length: need }, (_, k) => k + 1).filter(k => !read.sheets[k]);
     const inMiss = i => miss.includes(Math.floor(i / Q.count) + 1);
     const lastThumb = read.thumbs[r.sheet];
-    const ph = read.phoneOk;
+    const pf = p => (p && p.length > 4 ? `${p.slice(0, 4)}-${p.slice(4)}` : p || '');
     const idMsg = (r.nameImg ? `<div class="nm"><span>OMR 이름 칸</span><img src="${nameURL(r.nameImg)}" alt="OMR 이름 칸"></div>` : '')
-      + (ph === 'ok' ? `<b>휴대폰 번호 확인 ✓</b> <span class="muted">내 번호와 같습니다.</span>`
-        : ph === 'diff' ? `<span class="or"><b>OMR에 칠한 휴대폰 번호가 내 번호와 다릅니다.</b> 내 답안지가 맞는지, 번호를 바르게 칠했는지 확인하세요. 그대로 내면 선생님이 확인합니다.</span>`
-        : `<span class="or"><b>휴대폰 번호를 읽지 못했습니다.</b> 010 뒤 8자리를 진하게 칠하고 다시 찍어 주세요. 그대로 내면 선생님이 확인합니다.</span>`);
+      + (r.ver === 2 ? (r.name && r.nameOk ? `<div>칠한 이름: <b>${esc(r.name)}</b> <span class="muted">내 이름과 다르면 이름 칸을 고쳐 칠하고 다시 찍으세요.</span></div>` : `<div class="or"><b>이름을 ${r.name ? '정확히 읽지' : '칠하지 않았거나 읽지'} 못했습니다.</b> 자음·모음·받침을 모두 칠하고 다시 찍어 주세요.</div>`) : '')
+      + `<div id="upId">${idText()}</div><label for="upPh" style="margin-top:6px">본인 휴대폰 번호 (필수)</label><div style="display:flex;gap:6px;align-items:center"><span>010 –</span><input id="upPh" inputmode="numeric" autocomplete="off" maxlength="13" placeholder="1234-5678" value="${esc(pf(read.phone))}" style="max-width:11em"></div>`;
     const opts = t.ox ? [['', '빈칸'], [1, 'O'], [2, 'X']] : [['', '빈칸'], [1, '①'], [2, '②'], [3, '③'], [4, '④'], [5, '⑤']];
     const nFlag = Object.keys(fl).length;
     const sheetInfo = need > 1 ? `<div class="sheets">${Array.from({ length: need }, (_, k) => `<span class="${read.sheets[k + 1] ? 'ok' : ''}">${k + 1}장 ${read.sheets[k + 1] ? '읽음' : '아직'}</span>`).join('')}</div>
@@ -321,19 +333,26 @@ async function initUpload() {
     $('upRes').innerHTML = `<img class="upthumb" src="${lastThumb.toDataURL('image/jpeg', 0.6)}" alt="올린 사진">${sheetInfo}
       ${read.note ? `<p class="msg ok" style="margin:8px 0 0">${esc(read.note)}</p>` : ''}
       <p style="margin:8px 0 4px"><b>${esc(t.label)}</b> · ${t.n}문항 (1~${t.n}번)</p>
-      <p style="margin:0 0 4px">${idMsg}</p>
+      <div style="margin:0 0 8px">${idMsg}</div>
       <p class="muted" style="margin:0">${nFlag ? `<span class="or">주황 칸 ${nFlag}개를 확인하세요</span> — 빈칸이거나 두 개 칠한 것으로 읽혔습니다. 맞게 골라 주세요.` : '읽은 답을 확인하고 제출하세요.'} 제출은 한 번만 할 수 있어요.</p>
       <div class="ansgrid" style="clear:both">${read.answers.map((a, i) => `<label class="${inMiss(i) ? 'u' : fl[i + 1] ? 'f' : ''}">${i + 1}<select data-i="${i}" ${inMiss(i) ? 'disabled' : ''}>${opts.map(([v, l]) => `<option value="${v}" ${String(a ?? '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
       <div class="row"><button id="upSend" ${miss.length ? 'disabled' : ''}>${miss.length ? `${miss.join('·')}장을 올리면 제출할 수 있습니다` : '제출하기'}</button></div><p class="msg" id="upMsg"></p>`;
     $('upRes').querySelector('.ansgrid').onchange = e => { const i = +e.target.dataset.i; read.answers[i] = e.target.value ? +e.target.value : null; read.edited = true; e.target.closest('label').classList.remove('f'); };
+    const gate = () => { $('upSend').disabled = !!miss.length || read.phoneOk === 'none'; if (!miss.length) $('upSend').textContent = read.phoneOk === 'none' ? '휴대폰 번호를 넣으면 제출할 수 있습니다' : '제출하기'; };
+    gate();
+    $('upPh').oninput = async () => {
+      let d = $('upPh').value.replace(/\D/g, ''); if (d.length >= 10 && d.startsWith('010')) d = d.slice(3);
+      read.phone = d.slice(0, 8); await checkPhone(me); $('upId').innerHTML = idText(); gate();
+    };
     $('upSend').onclick = async () => {
+      if (read.phoneOk === 'none') return;
       $('upSend').disabled = true;
       try {
         // 여러 장이면 사진을 위아래로 이어 붙여 한 장으로 보낸다
         const cs = Object.keys(read.thumbs).map(Number).sort((a, b) => a - b).map(k => read.thumbs[k]);
         const all = document.createElement('canvas'); all.width = cs[0].width; all.height = cs.reduce((h, x) => h + x.height, 0);
         let y = 0; for (const x of cs) { all.getContext('2d').drawImage(x, 0, y); y += x.height; }
-        const at = await db.submit({ token, code: me.code, testId: t.id, answers: read.answers, flags: (read.flags || []).map(x => x.n), idRead: read.phoneOk || 'none', edited: read.edited, thumb: all.toDataURL('image/jpeg', cs.length > 2 ? 0.5 : 0.6) });
+        const at = await db.submit({ token, code: me.code, testId: t.id, answers: read.answers, flags: (read.flags || []).map(x => x.n), idRead: [read.phoneOk, read.phone, read.name || ''].join(':'), edited: read.edited, thumb: all.toDataURL('image/jpeg', cs.length > 2 ? 0.5 : 0.6) });
         receipts[t.id] = { testId: t.id, answers: read.answers.slice(), at: at || new Date().toISOString() };
         RECEIPTS = receipts; if (LAST_REP) render(LAST_REP);
         read = null; fill(t.id); $('upPick').hidden = true; $('upDue').textContent = '';

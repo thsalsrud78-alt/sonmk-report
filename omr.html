@@ -20,7 +20,7 @@
 <div class="bar"><span id="what"></span><button id="printBtn">인쇄</button><span class="note" id="printNote"></span><span>용지 A4 · 배율 100%(실제 크기) · 여백 없음</span></div>
 <div id="pages"></div>
 <script type="module">
-import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME_BOX, SHEET, phoneBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
+import { MARK, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME, NAME_BOX, VER_MARK, SHEET, phoneBubble, nameBubble, qBubble, qLabel, sheetBubble } from './js/omr-layout.js';
 
 const LABEL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
 const WEEKS = { 모닝: 4, 상산: 8, 연합: 8, 매운: 8 };          // 전체 주차
@@ -64,20 +64,34 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '
   else if (sheet > 1) t(184, 24, `${sheet}장 · ${off + 1}~${off + Q.count}번`, 5, 'text-anchor="end" font-weight="800" fill="#E2511C"');
   s.push(`<line x1="26" y1="27.6" x2="184" y2="27.6" stroke="#17171A" stroke-width="0.4"/>`);
 
-  // 이름(크게) · 시험
-  t(26, 35.6, '이름', 3.4, 'font-weight="800"');
+  // 이름: 위 칸에 쓰고, 아래에 자음·모음을 칠한다
+  const nmChars = [...String(name || '').replace(/\s/g, '')].slice(0, NAME.syl);
+  const nw = NAME_BOX.x1 - NAME_BOX.x0, nmid = (NAME_BOX.x0 + NAME_BOX.x1) / 2;
+  s.push(`<rect x="${NAME_BOX.x0}" y="28.9" width="${nw}" height="${NAME_BOX.y0 - 28.9}" fill="#ececec" stroke="#17171A" stroke-width="0.45"/>`);
+  t(NAME_BOX.x0 + 3, 32.4, '성 명 <tspan fill="#B83F0E" font-size="2.5">(필수)</tspan>', 3.3, 'font-weight="800"');
+  t(NAME_BOX.x1 - 2, 32.2, nmChars.length ? '미리 칠했습니다. 내 이름인지 확인하세요' : '빈칸 없이 왼쪽부터 쓰고 칠하기', 2.4, 'text-anchor="end" fill="#333"');
   s.push(`<rect x="${NAME_BOX.x0}" y="${NAME_BOX.y0}" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="${NAME_BOX.y1 - NAME_BOX.y0}" fill="none" stroke="#17171A" stroke-width="0.45"/>`);
-  if (name) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 38.2, name, String(name).length > 4 ? 4.2 : 5, 'text-anchor="middle" font-weight="700" letter-spacing="0.6"');
-  else t(NAME_BOX.x1 - 1.5, NAME_BOX.y1 - 1.3, '이름을 또박또박', 2.3, 'text-anchor="end" fill="#9a9a9a"');
-  t(26, 48.2, '시험', 3.2, 'font-weight="700"');
-  s.push(`<rect x="${NAME_BOX.x0}" y="43.5" width="${NAME_BOX.x1 - NAME_BOX.x0}" height="6.5" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
-  if (group && week && round) t((NAME_BOX.x0 + NAME_BOX.x1) / 2, 48, `${LABEL[group]} · ${group === '모닝' ? `${(week - 1) * 5 + round}일째` : tag(group, week, round)}${sheet > 1 ? ` · ${sheet}장` : ''}`, 3.1, 'text-anchor="middle" font-weight="700"');
+  for (let k = 0; k < NAME.syl; k++) {
+    const [gx] = nameBubble(k, 0, 0), L = gx - NAME.dx / 2 - 0.2, Wd = 3 * NAME.dx + 0.4;
+    if (k) { const mx = L - (NAME.gap - 0.4) / 2; s.push(`<line x1="${mx}" y1="${NAME_BOX.y0}" x2="${mx}" y2="${NAME_BOX.y1}" stroke="#17171A" stroke-width="0.25"/>`); }
+    if (nmChars[k]) t(L + Wd / 2, 39.4, nmChars[k], 5.2, 'text-anchor="middle" font-weight="700"');
+    ['자음', '모음', '받침'].forEach((h, q) => t(gx + q * NAME.dx, 44.9, h, 2.1, 'text-anchor="middle" font-weight="700" fill="#17171A"'));
+    s.push(`<rect x="${L}" y="${NAME.y0 - 2.6}" width="${Wd}" height="${20 * NAME.dy + 5.2}" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
+    const code = nmChars[k] ? nmChars[k].charCodeAt(0) - 0xAC00 : -1;
+    const want = code >= 0 && code < 11172 ? [[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'][Math.floor(code / 588)], [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'][Math.floor(code % 588 / 28)], ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'][code % 28]] : [];
+    NAME.jamo.forEach((list, part) => list.forEach((j, i) => {
+      const [x, y] = nameBubble(k, part, i), on = want[part] === j;
+      s.push(`<circle cx="${x}" cy="${y}" r="${NAME.r}" fill="${on ? '#000' : 'none'}" stroke="${on ? '#000' : '#666'}" stroke-width="0.25"/>`);
+      if (!on) t(x, y + 0.9, j, 2.5, 'text-anchor="middle" fill="#a8a8a8"');
+    }));
+  }
 
   // 본인 휴대폰 번호: 010 뒤 8자리 (학생별 OMR은 미리 칠해 인쇄)
   const P = PHONE.cols, pc = (P[0] + P[P.length - 1]) / 2;
   const digits = phone && /^\d{8}$/.test(phone) ? phone.split('').map(Number) : null;
-  t(pc, 31.3, '본인 휴대폰 번호', 3.1, 'font-weight="800" text-anchor="middle"');
-  t(pc, 34.3, digits ? '미리 칠해 두었습니다. 내 번호가 맞는지 확인하세요' : '010 다음 8자리 (가운데 4자리 · 끝 4자리)', 2.4, 'text-anchor="middle" fill="#555"');
+  s.push(`<rect x="${P[0] - 4}" y="28.9" width="${P[7] - P[0] + 8}" height="6.2" fill="#ececec" stroke="#17171A" stroke-width="0.45"/>`);
+  t(P[0] - 2, 33, '본인 휴대폰 번호 <tspan fill="#B83F0E" font-size="2.5">(필수)</tspan>', 3, 'font-weight="800"');
+  t(P[7] + 2.5, 32.9, digits ? '미리 칠함 · 확인하세요' : '010 뒤 8자리', 2.3, 'text-anchor="end" fill="#333"');
   t(P[0] - 4.8, 38.7, '010 –', 3.2, 'font-weight="800" text-anchor="end"');
   for (let c = 0; c < P.length; c++) {
     s.push(`<rect x="${P[c] - 2.9}" y="35.4" width="5.8" height="3.9" fill="none" stroke="#17171A" stroke-width="0.25"/>`);
@@ -94,23 +108,28 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '
   for (let k = 0; k < SHEET.count; k++) { const [bx, by] = sheetBubble(k); bub(bx, by, k + 1, k + 1 === sheet); }
   s.push(`<rect x="${SHEET.x - 4.5}" y="${SHEET.y0 - 4}" width="9" height="${(SHEET.count - 1) * SHEET.dy + 8}" fill="none" stroke="#17171A" stroke-width="0.3"/>`);
 
+  // 양식 칸(2판 표시, 미리 칠함)
+  t(VER_MARK[0][0], 80.6, '양식', 2.2, 'text-anchor="middle" fill="#555"');
+  for (const [x, y] of VER_MARK) s.push(`<circle cx="${x}" cy="${y}" r="${BUBBLE_R}" fill="#000"/>`);
+
   // 유의 사항
   const notes = [
     '컴퓨터용 사인펜으로만 칠합니다. 연필·볼펜은 읽히지 않습니다.',
+    nmChars.length && digits ? '이름과 번호가 미리 칠해져 있습니다. 내 것인지 확인합니다.' : '<tspan font-weight="800" fill="#B83F0E">이름과 휴대폰 번호를 꼭 칠합니다. 빠지면 채점되지 않습니다.</tspan>',
+    '이름은 한 글자씩 자음·모음·받침 순서로 칠합니다. 받침이 없으면 비웁니다.',
     '칸을 꽉 채웁니다. 고칠 때는 수정테이프로 완전히 덮습니다.',
-    digits ? '이름과 휴대폰 번호가 미리 인쇄돼 있습니다. 내 것인지 확인합니다.' : '이름을 또박또박 쓰고, 휴대폰 010 뒤 8자리를 칠합니다.',
     '문항 수만큼 칠합니다(15문항이면 1~15번). O/X는 ①=O, ②=X.',
-    '모서리 검은 네모, 장 칸, 시험 코드 띠를 가리지 않습니다.',
+    '모서리 검은 네모, 장·양식 칸, 시험 코드 띠를 가리지 않습니다.',
     '사진은 네 모서리가 다 나오게 위에서 찍거나, 스캔합니다.',
   ];
-  t(26, 57, '유의 사항', 3.3, 'font-weight="700"');
-  notes.forEach((n, i) => t(26, 62.5 + i * 5, `${i + 1}. ${n}`, 2.7));
-  t(26, 93, '바르게 칠한 예', 2.85, 'fill="#555"');
-  s.push(`<circle cx="50" cy="92" r="${BUBBLE_R}" fill="#000"/>`);
-  t(58, 93, '안 되는 예', 2.85, 'fill="#555"');
-  s.push(`<circle cx="76" cy="92" r="${BUBBLE_R}" fill="none" stroke="#666" stroke-width="0.28"/><line x1="74.2" y1="93.6" x2="77.8" y2="90.4" stroke="#000" stroke-width="0.6"/>`);
-  s.push(`<circle cx="84" cy="92" r="${BUBBLE_R}" fill="none" stroke="#666" stroke-width="0.28"/><text x="84" y="93.3" font-size="3.4" text-anchor="middle" font-weight="700">✓</text>`);
-  s.push(`<circle cx="92" cy="92" r="${BUBBLE_R}" fill="none" stroke="#9a9a9a" stroke-width="0.9"/>`);
+  t(100, 106, '유의 사항', 3.2, 'font-weight="700"');
+  notes.forEach((n, i) => t(100, 110.8 + i * 4.3, `${i + 1}. ${n}`, 2.45));
+  t(100, 141, '바르게 칠한 예', 2.5, 'fill="#555"');
+  s.push(`<circle cx="120" cy="140.1" r="1.95" fill="#000"/>`);
+  t(130, 141, '안 되는 예', 2.5, 'fill="#555"');
+  s.push(`<circle cx="146" cy="140.1" r="1.95" fill="none" stroke="#666" stroke-width="0.28"/><line x1="144.4" y1="141.5" x2="147.6" y2="138.7" stroke="#000" stroke-width="0.6"/>`);
+  s.push(`<circle cx="153" cy="140.1" r="1.95" fill="none" stroke="#666" stroke-width="0.28"/><text x="153" y="141.3" font-size="3" text-anchor="middle" font-weight="700">✓</text>`);
+  s.push(`<circle cx="160" cy="140.1" r="1.95" fill="none" stroke="#9a9a9a" stroke-width="0.9"/>`);
 
   // 시험 코드 띠 (관리용, 미리 칠함): 반 · 주차 · 회
   s.push(`<rect x="22" y="${CODE.y - 6.5}" width="160" height="11" fill="none" stroke="#17171A" stroke-width="0.25" stroke-dasharray="1 0.8"/>`);
@@ -126,7 +145,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '
 
   // 답안
   s.push(`<line x1="20" y1="${Q.y0 - 10}" x2="200" y2="${Q.y0 - 10}" stroke="#17171A" stroke-width="0.5"/>`);
-  t(26, Q.y0 - 12, '답안', 3.6, 'font-weight="800"');
+  t(22, Q.y0 - 5, '답안', 3.4, 'font-weight="800"');
   for (let c = 0; c < 3; c++) {
     const x = Q.colX[c] + Q.firstBubbleDx;
     for (let k = 0; k < 5; k++) t(x + k * Q.dx, Q.y0 - 5.2, '①②③④⑤'[k], 2.8, 'text-anchor="middle" fill="#555"');
@@ -137,7 +156,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '
     if ((n - 1) % Q.perCol % 5 === 4 && n % Q.perCol !== 0) s.push(`<line x1="${lx - 3}" y1="${ly + Q.dy / 2}" x2="${lx + Q.firstBubbleDx + 4 * Q.dx + 4}" y2="${ly + Q.dy / 2}" stroke="#cfcfcf" stroke-width="0.25"/>`);
     for (let k = 0; k < 5; k++) { const [bx, by] = qBubble(n, k); bub(bx, by, k + 1, false); }
   }
-  t(105, 280, '국어 손민경', 2.8, 'text-anchor="middle" fill="#777"');
+  t(105, 281, '국어 손민경', 2.8, 'text-anchor="middle" fill="#777"');
   // 줄 표시(배부용, 판독 칸과 떨어진 오른쪽 위 여백). 판독기는 읽지 않는다.
   if (rowTag) { s.push(`<rect x="177" y="69" width="20" height="8" fill="none" stroke="#17171A" stroke-width="0.3"/>`); t(187, 74.6, rowTag, 3.6, 'text-anchor="middle" font-weight="800" fill="#17171A"'); }
   return `<svg class="sheet" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">${s.join('')}</svg>`;

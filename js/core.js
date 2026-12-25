@@ -474,7 +474,9 @@ export function parseRoster(text, old = []) {
       else if (/^[월화수목금토일\s·\/]+$/.test(f)) days = f;
       else errs.push(`${i + 1}째 줄: '${f}'을(를) 알아보지 못했습니다`);
     }
-    if (!phone) errs.push(`${i + 1}째 줄: 학생 휴대폰 번호(010 뒤 8자리)`);
+    // 번호가 없어도 저장된다(아직 못 받은 학생). OMR에 칠한 번호가 들어오면 명단에 채워진다.
+    // 이미 받은 번호는 줄에서 빠져도 지우지 않는다(같은 번호·같은 이름일 때).
+    if (!phone && prev[code]?.phone && prev[code].name === (p[1] || '')) phone = prev[code].phone;
     if (out.some(s => s.code === code)) errs.push(`${i + 1}째 줄: 번호 ${code} 중복`);
     if (phone && out.some(s => s.phone === phone)) errs.push(`${i + 1}째 줄: 휴대폰 번호 중복(${out.find(s => s.phone === phone).name})`);
     const o = prev[code];

@@ -1,6 +1,6 @@
 // 손민경 국어 전용 OMR 읽기 — 사진·스캔 한 장(ImageData)을 받아 학생 번호와 답을 돌려준다.
 // 1) 모서리 검은 네모 4개 찾기 → 2) 원근 보정(호모그래피) → 3) 동그라미 안쪽 진하기 재기
-import { PAGE, MARK, SAMPLE_R, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, NAME_BOX, SHEET, MAX_Q, phoneBubble, qBubble, sheetBubble } from './omr-layout.js';
+import { PAGE, MARK, SAMPLE_R, BUBBLE_R, PHONE, Q, CODE, CODE_GROUPS, CODE_Y, Q_V, NAME, NAME_BOX_V, VER_MARK, SHEET, MAX_Q, phoneBubble, qBubble, sheetBubble, nameBubble } from './omr-layout.js';
 
 const TH_MARK = 0.36;   // 이 이상이면 칠한 것
 const TH_GAP = 0.14;    // 1등과 2등 차이가 이보다 작으면 두 개 칠한 것으로 본다
@@ -143,12 +143,32 @@ function readWith(g, W, H, corners, nQ) {
   const H2 = homography(MARK.centers, corners);
   const id = PHONE.cols.map((_, c) => decide([...Array(10)].map((_, d) => score(g, W, H, H2, phoneBubble(c, d)))));
   const sheet = decide([...Array(SHEET.count)].map((_, k) => score(g, W, H, H2, sheetBubble(k))));
+  const ver = VER_MARK.every(p => score(g, W, H, H2, p) >= TH_MARK) ? 2 : 1;   // 양식 칸 두 개가 칠해져 있으면 2판
   const qs = [];
-  for (let n = 1; n <= nQ; n++) qs.push(decide([0, 1, 2, 3, 4].map(k => score(g, W, H, H2, qBubble(n, k)))));
-  const sc = xs => xs.map(x => score(g, W, H, H2, [x, CODE.y + 1]));
+  for (let n = 1; n <= nQ; n++) qs.push(decide([0, 1, 2, 3, 4].map(k => score(g, W, H, H2, qBubble(n, k, Q_V[ver])))));
+  const sc = xs => xs.map(x => score(g, W, H, H2, [x, CODE_Y[ver] + 1]));
   const code = { group: decide(sc(CODE.group)), week: decide(sc(CODE.week)), round: decide(sc(CODE.round)) };
-  const clarity = [...id, sheet, ...qs, code.group, code.week, code.round].reduce((a, r) => a + r.clarity, 0);
-  return { id, sheet, qs, code, clarity, H2 };
+  const clarity = [...id, sheet, ...qs, code.group, code.week, code.round].reduce((a, r) => a + r.clarity, 0) + (ver === 2 ? 1.5 : 0);
+  return { id, sheet, qs, code, clarity, H2, ver };
+}
+
+// 칠한 이름(2판): 글자마다 첫소리·가운뎃소리·끝소리를 읽어 합친다. 못 읽은 글자는 '?'.
+// 돌려줌: { text: '김민지', ok: 모든 글자가 또렷한가 } — 아무것도 안 칠했으면 text는 ''
+const CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'], JUNG = [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'], JONG = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+function readName(g, W, H, H2) {
+  const syl = [];
+  let ok = true;
+  for (let s = 0; s < NAME.syl; s++) {
+    const [c, v, f] = NAME.jamo.map((list, part) => decide(list.map((_, i) => score(g, W, H, H2, nameBubble(s, part, i)))));
+    if ([c, v, f].every(r => r.kind === 'blank')) { syl.push(''); continue; }
+    if (c.kind !== 'ok' || v.kind !== 'ok' || (f.kind !== 'ok' && f.kind !== 'blank')) ok = false;
+    syl.push(c.pick == null || v.pick == null || f.kind === 'double' ? '?'
+      : String.fromCharCode(0xAC00 + (CHO.indexOf(NAME.jamo[0][c.pick]) * 21 + JUNG.indexOf(NAME.jamo[1][v.pick])) * 28 + (f.pick == null ? 0 : JONG.indexOf(NAME.jamo[2][f.pick]))));
+  }
+  while (syl.length && !syl[syl.length - 1]) syl.pop();
+  if (syl.some(x => !x)) ok = false;                 // 가운데 글자를 건너뜀
+  const text = syl.map(x => x || '?').join('');
+  return { text, ok: ok && text.length >= 2 };
 }
 
 // img: {width, height, data(RGBA)} — 긴 변 1200~1800px 정도로 줄여서 넣는다
@@ -177,6 +197,7 @@ export function readOMR(img, nQ = MAX_Q) {
     else if (r.kind === 'weak') flags.push({ n: offset + i + 1, kind: 'weak' });
     return r.pick == null ? null : r.pick + 1;
   });
+  const nm = best.ver === 2 ? readName(g, W, H, best.H2) : { text: '', ok: false };
   // 인쇄된 시험 코드(반·주차·회). 미리 칠한 띠라서 셋 다 또렷해야 인정한다.
   const c = best.code;
   const exam = c.group.kind === 'ok' && c.week.kind === 'ok' && c.round.kind === 'ok'
@@ -185,6 +206,8 @@ export function readOMR(img, nQ = MAX_Q) {
     ok: true,
     exam,
     phone: idDigits.every(d => d != null) ? idDigits.join('') : null,   // 010 뒤 8자리
+    ver: best.ver,
+    name: nm.text, nameOk: nm.ok,         // 칠한 이름(1판이면 빈 글자)
     sheet: sheetNo,
     sheetFlag: best.sheet.kind !== 'ok' && best.sheet.kind !== 'blank',
     skewed: badShape(m),
@@ -194,7 +217,7 @@ export function readOMR(img, nQ = MAX_Q) {
     flags,
     corners: m,
     map: best.H2,
-    nameImg: warpName(img, best.H2),
+    nameImg: warpName(img, best.H2, best.ver),
   };
 }
 
@@ -202,8 +225,8 @@ export const OMR_COUNT = Q.count;
 export { PAGE };
 
 // 이름 칸을 잘라 작은 그림으로 (관리 화면에서 학생 번호와 이름을 눈으로 대조할 때)
-export function cropName(canvas, map, k = 5) {
-  const { x0, y0, x1, y1 } = NAME_BOX;
+export function cropName(canvas, map, ver = 1, k = 5) {
+  const { x0, y0, x1, y1 } = NAME_BOX_V[ver];
   const w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k);
   const src = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
   const out = document.createElement('canvas'); out.width = w; out.height = h;
@@ -219,8 +242,8 @@ export function cropName(canvas, map, k = 5) {
 }
 
 // 이름 칸을 바르게 펴서 ImageData 꼴로 (학생 화면용 — 캔버스 없이 읽은 그림에서 바로)
-function warpName(img, map, k = 6) {
-  const { x0, y0, x1, y1 } = NAME_BOX, { width: W, height: H, data } = img;
+function warpName(img, map, ver = 1, k = 6) {
+  const { x0, y0, x1, y1 } = NAME_BOX_V[ver], { width: W, height: H, data } = img;
   const w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k), out = new Uint8ClampedArray(w * h * 4);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const [x, y] = map(x0 + (i + 0.5) / k, y0 + (j + 0.5) / k), xi = Math.round(x), yi = Math.round(y), o = (j * w + i) * 4;

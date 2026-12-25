@@ -46,6 +46,35 @@ export function rollCount(list) {
   return c;
 }
 
+// ---------------------------------------------------------------- OMR → 학생 찾기 (칠한 번호 + 칠한 이름)
+const cleanName = s => String(s || '').replace(/\s/g, '');
+const jamo3 = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? [Math.floor(c / 588), Math.floor((c % 588) / 28), c % 28] : [ch, ch, ch]; };
+// 두 이름에서 다른 자음·모음 수. OMR은 네 글자까지만 칠하므로 앞 네 글자만 견준다. '?'(못 읽은 글자)는 1로 센다.
+export function nameDist(a, b) {
+  const A = [...cleanName(a)].slice(0, 4), B = [...cleanName(b)].slice(0, 4);
+  if (A.length !== B.length) return 9;
+  return A.reduce((n, x, i) => n + (x === '?' || B[i] === '?' ? 1 : jamo3(x).filter((v, k) => v !== jamo3(B[i])[k]).length), 0);
+}
+// 돌려줌: { code, how } — how: phone(번호로) · name(이름만으로, 명단에 하나뿐) · near(이름이 한 획 다름) · same(동명이인) · ''(못 찾음)
+export function matchStudent({ phone, name }, roster, group) {
+  const p = phone && roster.filter(s => s.phone === phone);
+  if (p && p.length === 1) return { code: p[0].code, how: 'phone' };
+  if (!name) return { code: '', how: '' };
+  const inG = group ? roster.filter(s => (s.classes || []).some(c => GROUP_OF[c] === group)) : [];
+  for (const pool of [inG, roster]) {
+    const hit = pool.filter(s => nameDist(s.name, name) === 0);
+    if (hit.length === 1) return { code: hit[0].code, how: 'name' };
+    if (hit.length > 1) {   // 동명이인: 번호가 없는 학생이 한 명뿐이면 그 학생으로 두되 꼭 확인하게 한다
+      const no = hit.filter(s => !s.phone);
+      return { code: no.length === 1 && phone ? no[0].code : '', how: 'same' };
+    }
+  }
+  const near = inG.filter(s => nameDist(s.name, name) === 1);
+  return near.length === 1 ? { code: near[0].code, how: 'near' } : { code: '', how: '' };
+}
+export const phone8 = p => (/^\d{8}$/.test(String(p || '')) ? String(p) : '');
+const pt = p => `010-${p.slice(0, 4)}-${p.slice(4)}`;
+
 // ---------------------------------------------------------------- 일괄 채점 한 줄(학생 1명 = 1~4장)의 예외
 // row: { err, testId, code, phone, idFlag, sheets, dup, dupSame, flags[{n,kind,both}], answers, ok:{}, edited }
 // 돌려줌: [{ k, msg, block }] — block=true 는 해결해야 저장, false 는 안내만
@@ -66,11 +95,29 @@ export function rowIssues(row, ctx) {
   if (!t) { out.push({ k: 'noTest', msg: row.exam ? `${GROUP_LABEL[row.exam.group] || row.exam.group} ${row.exam.week}주차 ${row.exam.round}회가 등록되지 않음` : '시험을 고르세요', block: true }); return out; }
   if (session && t.id !== session.id) add('otherTest', `다른 반·회차 OMR(${GROUP_LABEL[t.group]} ${testName(t)}) — 그 시험으로 따로 저장`, false);
   const st = roster.find(s => s.code === row.code);
-  if (!row.phone || String(row.phone).length !== 8) out.push({ k: 'unknownId', msg: '학생 식별 불명 — 휴대폰 번호를 못 읽음. 이름 칸 보고 고치세요', block: true });
-  else if (!st) out.push({ k: 'unknownId', msg: '학생 식별 불명 — 명단에 없는 휴대폰 번호', block: true });
-  else {
+  const ph = phone8(row.phone), nm = row.nameRead || '';
+  if (!st) {
+    const who = [nm && `이름 ${nm}`, ph && `번호 ${pt(ph)}`].filter(Boolean).join(', ');
+    out.push({ k: 'unknownId', msg: row.how === 'same' ? `학생 식별 불명 — '${nm}' 학생이 두 명 이상. 학생을 고르세요`
+      : who ? `학생 식별 불명 — 명단에 없음(${who}). 학생을 고르거나 명단에 먼저 넣으세요` : '학생 식별 불명 — 이름도 휴대폰 번호도 읽지 못함. 이름 칸 보고 학생을 고르세요', block: true });
+  } else {
     if (!(st.classes || []).some(c => GROUP_OF[c] === t.group)) add('otherClass', '이 반 학생이 아님 — 다른 반 OMR인지 확인');
-    if (row.idFlag && !row.edited) add('idWeak', '휴대폰 번호 흐림 — 이름 칸과 같은 학생인지 확인');
+    const named = nm && nameDist(nm, st.name) <= 1;
+    if (st.phone) {
+      if (!ph) add('phoneBlank', '번호를 안 칠함 — 명단에 있는 번호를 씀', false);
+      else if (ph !== st.phone) add('phoneDiff', `칠한 번호 ${pt(ph)}가 명단 번호 ${pt(st.phone)}와 다름 — 어느 쪽이 맞는지 고르세요`);
+    } else if (!ph) add('noPhone', '휴대폰 번호가 없음 — 학생에게 받아 오른쪽 칸에 넣으세요');
+    else {   // 처음 받은 번호 → 저장할 때 명단에 넣는다
+      const own = roster.find(s => s.phone === ph && s.code !== st.code), twin = rows.find(x => x !== row && !x.skip && !x.err && x.code && x.code !== st.code && phone8(x.phone) === ph);
+      if (own || twin) out.push({ k: 'phoneTaken', msg: `칠한 번호 ${pt(ph)}는 ${(own || roster.find(s => s.code === twin.code) || {}).name || '다른 학생'} 번호와 같음 — 번호를 고치세요`, block: true });
+      else if (row.phoneWeak && !row.phoneEdited) add('phoneWeak', `새 번호 ${pt(ph)} — 흐린 칸이 있음. 맞는지 확인`);
+      else add('newPhone', `새 번호 ${pt(ph)} — 명단에 저장`, false);
+    }
+    if (nm && !named && !row.whoPicked) add('nameDiff', `이름은 '${nm}'(으)로 칠했는데 번호는 ${st.name} 학생 — 누구 답안인지 확인`);
+    if (row.how === 'near' && !row.whoPicked) add('nameNear', `이름이 비슷함: '${nm}' → ${st.name} — 맞는지 확인`);
+    if (row.how === 'same' && !row.whoPicked) add('sameName', `'${st.name}' 학생이 두 명 이상 — 맞는지 확인`);
+    // 번호가 명단과 같고 이름도 맞으면 조금 흐려도 묻지 않는다
+    if (row.idFlag && !row.edited && !row.whoPicked && !row.phoneEdited && st.phone && ph === st.phone && !(named && !row.sheetFlag)) add('idWeak', '휴대폰 번호 흐림 — 이름 칸과 같은 학생인지 확인');
   }
   if (row.code && rows.filter(x => (!x.err || x.void) && !x.skip && x.code === row.code && x.testId === row.testId).length > 1) out.push({ k: 'dupRow', msg: '같은 학생 답안이 다른 줄에도 있음 — 한 줄만 남기세요', block: true });
   const need = Math.max(1, Math.ceil(t.answers.length / 45));
@@ -95,6 +142,16 @@ export function rowIssues(row, ctx) {
       if (same) out.push({ k: 'same', msg: '이미 같은 답으로 저장됨 — 다시 저장하지 않음(중복 집계 없음)', block: false });
       else add('storedDiff', '이미 저장된 답과 다름 — 바꾸면 이전 답은 변경 이력에 남음');
     }
+  }
+  return out;
+}
+// 저장할 답안에서 명단에 새로 넣거나 바꿀 번호: { 학생번호: 8자리 }
+export function phonesToSave(rows, roster) {
+  const out = {};
+  for (const r of rows) {
+    const st = roster.find(s => s.code === r.code), ph = phone8(r.phone);
+    if (!st || !ph || r.void || st.phone === ph) continue;
+    if (!st.phone || r.usePhone) if (!roster.some(s => s.phone === ph && s.code !== st.code)) out[st.code] = ph;
   }
   return out;
 }
