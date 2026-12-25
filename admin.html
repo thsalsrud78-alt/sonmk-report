@@ -468,7 +468,7 @@
 import { store, isDemo, crewPidOf } from './js/store.js';
 import { SITE_URL } from './js/config.js';
 import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
-import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES } from './js/lit-data.js?v=3';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
 import { classStats, dailyText, smsBytes, attendsOn, beforeStart, schedText, crewWeeks, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
@@ -1574,8 +1574,8 @@ async function renderLit(force) {
       if (open) opened++;
       if (!mine.length) return `<td class="${open ? 'hlc' : 'muted'}">${open ? '<span class="or">✗</span>' : '·'}</td>`;
       done++;
-      const best = mine.reduce((a, x) => (x.right / (x.total || 1) > a.right / (a.total || 1) ? x : a));
-      return `<td><b>${best.right}/${best.total}</b> <span class="muted">${mine.length}번</span></td>`;
+      const tip = LIT_COURSES.map(c => { const m = mine.filter(x => x.mode === c.m); return m.length ? `${c.t} 최고 ${Math.round(Math.max(...m.map(x => x.right / (x.total || 1))) * 100)}% (${m.length}번)` : `${c.t} 안 풂`; }).join('\n');
+      return `<td title="${esc(tip)}"><b>${new Set(mine.map(x => x.mode)).size}/${LIT_COURSES.length}영역</b> <span class="muted">${mine.length}번</span></td>`;
     });
     return `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td>${cells.join('')}<td><b>${done}/${opened}</b></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">이 반 학생이 없습니다.</td></tr>';

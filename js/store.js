@@ -282,12 +282,12 @@ export function crewClock() {
 // 문서 이름 lit_S3_xxxx (반 S·T·U + 주차 + 시각), answers = [맞힌 수, 문항 수, 점수, 틀린 선지 작품명…]
 export const LIT_PREFIX = 'lit_';
 export function litFromReceipt(r) {
-  const m = /^lit_([STU])(\d+)_/.exec(r.testId || ''); if (!m) return null;
+  const m = /^lit_([STU])(\d+)_[0-9a-z]+(?:_([a-z]))?$/.exec(r.testId || ''); if (!m) return null;
   const a = r.answers || [];
-  return { id: r.testId, cls: m[1], week: +m[2], right: +a[0] || 0, total: +a[1] || 0, score: +a[2] || 0, wrong: a.slice(3).map(String), at: r.at || '' };
+  return { id: r.testId, cls: m[1], week: +m[2], mode: m[3] || 't', right: +a[0] || 0, total: +a[1] || 0, score: +a[2] || 0, wrong: a.slice(3).map(String), at: r.at || '' };
 }
-export async function saveLit(token, cls, week, right, total, score, wrong) {
-  const id = `${LIT_PREFIX}${cls}${week}_${Date.now().toString(36)}`;
+export async function saveLit(token, cls, week, right, total, score, wrong, mode = 't') {   // mode: 코스 글자(lit-data COURSES의 m)
+  const id = `${LIT_PREFIX}${cls}${week}_${Date.now().toString(36)}${mode === 't' ? '' : '_' + mode}`;
   const answers = [right, total, score, ...wrong.slice(0, 20).map(x => String(x).slice(0, 60))];
   const db = await store();
   if (db.saveLitReceipt) return db.saveLitReceipt(token, id, answers);

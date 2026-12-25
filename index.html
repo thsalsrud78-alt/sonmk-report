@@ -74,7 +74,7 @@
   <div class="rh"><span>손민경 국어</span><span>학습 리포트</span></div>
   <div id="demoNote" class="demo" hidden>체험 모드 화면입니다. <a href="admin.html">관리 페이지</a>에서 시험·명단을 넣고 채점하면 여기서 볼 수 있습니다.</div>
 
-  <a id="litGo" class="quizgo" hidden><b>문학 개념어 앱 · 선지 함정 찾기</b><span>이번 주 개념어 함정 찾으러 가기 →</span></a>
+  <a id="litGo" class="quizgo" hidden><b>문학 개념어 앱</b><span>이번 주 외운 것 확인하러 가기 →</span></a>
   <a id="quizGo" class="quizgo" hidden><b>모닝크루 · 오늘의 퀴즈</b><span>읽기 자료를 읽었다면 OX 퀴즈로 출석 체크 →</span></a>
 
   <section id="upBox" class="up" hidden>
@@ -110,7 +110,7 @@
 
 <script type="module">
 import { store, isDemo } from './js/store.js';
-import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
+import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS, COURSES as LIT_COURSES } from './js/lit-data.js?v=3';
 import { litFromReceipt } from './js/store.js';
 import { reportId, ansText, grade, TIPS, sha256, hexCardSVG, morningPeriodOptions, roundLabel, isMissed, MOCK_AREAS, AREA_NAME } from './js/core.js';
 import { readOMR } from './js/omr-reader.js';
@@ -626,17 +626,16 @@ function litBlock(order) {
     if (open && !pre) opened++;
     if (mine.length) {
       doneW++;
-      const best = mine.reduce((a, x) => (x.right / (x.total || 1) > a.right / (a.total || 1) ? x : a));
-      return `<div class="done" title="${esc(w[0])} · ${mine.length}번 풂"><b>${k + 1}주</b>${best.right}/${best.total}${mine.length > 1 ? `<br><span style="font-size:10.5px">${mine.length}번</span>` : ''}</div>`;
+      return `<div class="done" title="${esc(w[0])} · ${mine.length}번 풂"><b>${k + 1}주</b>${new Set(mine.map(x => x.mode)).size}/${LIT_COURSES.length}영역${mine.length > 1 ? `<br><span style="font-size:10.5px">${mine.length}번</span>` : ''}</div>`;
     }
     if (pre) return `<div class="off" title="수강 시작 전"><b>${k + 1}주</b>–</div>`;
     return `<div class="${open ? 'miss' : 'todo'}" title="${esc(w[0])}"><b>${k + 1}주</b>${open ? '✗' : ''}</div>`;
   });
   const last = all.slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).pop();
   const avg = all.length ? Math.round(all.reduce((a, x) => a + x.right / (x.total || 1), 0) / all.length * 100) : null;
-  return `<h3 style="font-size:15px;margin:16px 0 0">문학 개념어 앱 <span class="muted" style="font-weight:400">· 선지 함정 찾기 · ${doneW}/${opened}주 완료</span></h3>
+  return `<h3 style="font-size:15px;margin:16px 0 0">문학 개념어 앱 <span class="muted" style="font-weight:400">· ${doneW}/${opened}주 시작</span></h3>
     <div class="att" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cells.join('')}</div>
-    <p class="attkey">칸 = 그 주에 푼 최고 기록(맞힌 수/문항 수) · ✗ 열렸는데 아직 안 풂 · 빈칸 아직 안 열림${all.length ? ` · 지금까지 ${all.length}번 풂, 평균 정답 ${avg}%${last ? `, 최근 ${esc(String(last.at).slice(5, 10).replace('-', '/'))}` : ''}` : ''}</p>`;
+    <p class="attkey">칸 = 그 주에 풀어 본 영역 수(함정 찾기·개념어·선지 낱말·시가 어휘·소설 어휘·시가 작품) · ✗ 열렸는데 아직 안 풂 · 빈칸 아직 안 열림${all.length ? ` · 지금까지 ${all.length}번 풂, 평균 정답 ${avg}%${last ? `, 최근 ${esc(String(last.at).slice(5, 10).replace('-', '/'))}` : ''}` : ''}</p>`;
 }
 </script>
 </body>
