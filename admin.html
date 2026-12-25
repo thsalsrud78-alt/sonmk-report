@@ -115,6 +115,7 @@
     <!-- OMR 채점 -->
     <section data-p="grade" hidden>
       <h1>OMR 채점</h1>
+      <div id="guBox" class="sec" style="margin-top:12px" hidden></div>
       <div id="subBox" class="sec" style="margin-top:12px" hidden>
         <div class="sh"><span class="no" id="subN"></span><h2>학생이 사진으로 제출한 답</h2></div>
         <p class="muted">체크한 것만 채점해 반영합니다. 주황 줄은 휴대폰 번호가 다르게 읽혔거나, 빈칸·두 개 칠함이 있었거나, 학생이 직접 고친 답입니다.</p>
@@ -210,7 +211,7 @@
     <!-- 명단 -->
     <section data-p="roster" hidden>
       <h1>명단·링크</h1>
-      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일), (기존 등급)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 · 예비고1 매운맛반(‘매운맛’만 써도 됨) (둘 이상이면 / 로).<br>학생 휴대폰(010-1234-5678 또는 1234-5678)은 아직 못 받았으면 비워 두세요. 학생이 OMR에 이름과 번호를 칠해 내면, 이름으로 학생을 찾아 번호를 명단에 저장합니다. 그래서 이름은 정확히 써 주세요.<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>기존 등급은 ‘3등급’처럼 씁니다. 4등급 이하(4·5·6…)면 클리닉지가 <b>기본</b>, 1~3등급이거나 비우면 <b>심화</b>로 나갑니다(학생·학부모 화면에는 보이지 않음).<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
+      <p class="muted">한 줄에 한 명: <b>번호, 이름, 반, 학부모 번호 뒤 4자리, 학생 휴대폰, (영어 이름), (모닝크루 요일), (기존 등급)</b><br>반: 상산고반 · 연합 목반 · 연합 토반 · 모닝크루 · 예비고1 매운맛반(‘매운맛’만 써도 됨) (둘 이상이면 / 로).<br>학생 휴대폰(010-1234-5678 또는 1234-5678)은 아직 못 받았으면 비워 두세요. 학생이 OMR에 이름과 번호를 칠해 내면, 이름으로 학생을 찾아 번호를 명단에 저장합니다. 그래서 이름은 정확히 써 주세요. 명단에 없는 학생이 답안을 내면 ‘OMR 채점’ 맨 위에 알려 드립니다. 학부모 번호 뒤 4자리도 나중에 넣을 수 있습니다(넣어야 리포트가 열립니다).<br>영어 이름은 비우면 한글 이름을 자동으로 바꿉니다(김민지 → Kim Minji). 여권 이름처럼 따로 쓰려면 넣으세요. 요일은 모닝크루만, 비우면 월~금.<br>기존 등급은 ‘3등급’처럼 씁니다. 4등급 이하(4·5·6…)면 클리닉지가 <b>기본</b>, 1~3등급이거나 비우면 <b>심화</b>로 나갑니다(학생·학부모 화면에는 보이지 않음).<br>예) 007, 김민지, 상산고반/모닝크루, 1234, 010-1234-5678, 월수금</p>
       <textarea id="rText" rows="10"></textarea>
       <div class="row"><button id="rSave">명단 저장</button><button class="sub" id="rCopyAll">학부모 문자용 링크 전체 복사</button></div>
       <p class="msg" id="rMsg"></p>
@@ -469,10 +470,10 @@ import { parsePoints, parseCuts, roundName, roundLabel } from './js/core.js';
 import { CLASSES as LIT_CLASSES, WEEKS as LIT_WEEKS } from './js/lit-data.js';
 import { parseBank, mergeBank, bankRequest, buildClinic, sheetsHTML, answersHTML, verifySheets, isOk, itemKey, checkItem, levelOf, LEVELS } from './js/clinic.js';
 import { litFromReceipt } from './js/store.js';
-import { classStats, dailyText, smsBytes, attendsOn, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
+import { classStats, dailyText, smsBytes, attendsOn, CLASSES, parseWeeklyLines, smsText, smsTextMulti, autoHomework, findTest, WEEKS, perWeekOf, testName, weekSummary, GROUP_LABEL, attendanceGrid, localDate, GROUPS, TYPES, GROUP_OF, parseAnswers, parseTypes, parseDiffs, grade, itemStats, buildReport, clinicRow, newToken, reportId, parseRoster, ansText, initials, phoneText, englishName, nameSlug, sha256, morningPeriodOptions, morningStart, hexCardSVG, crewDays, parseCrewQs } from './js/core.js';
 import { readOMR, cropName } from './js/omr-reader.js';
 import { MAX_Q, sheetsFor } from './js/omr-layout.js';
-import { matchStudent, phonesToSave, phone8, nameDist, scoreOf, parsePointSpec, isConfirmed, rollCall, rollCount, rowIssues, rowState, batchSummary, studentNotes, reviewList, repeatedAreas, itemDistribution, buildSendPack, applyLedger, toCSV, parseCSV, makeBackup, checkBackup, scoreFingerprint, BACKUP_KEYS, DEFAULT_TEMPLATE, kidsOfGroup, testLabel } from './js/omr70.js';
+import { matchStudent, isGuest, phonesToSave, phone8, nameDist, scoreOf, parsePointSpec, isConfirmed, rollCall, rollCount, rowIssues, rowState, batchSummary, studentNotes, reviewList, repeatedAreas, itemDistribution, buildSendPack, applyLedger, toCSV, parseCSV, makeBackup, checkBackup, scoreFingerprint, BACKUP_KEYS, DEFAULT_TEMPLATE, kidsOfGroup, testLabel } from './js/omr70.js';
 import { CREW_DEF, compute as crewCompute, nowInfo as crewNow } from './js/crew-score.js';
 
 const $ = id => document.getElementById(id);
@@ -913,6 +914,8 @@ function initRoster() {
 function renderRoster() {
   const noPh = S.roster.filter(s => !s.phone);
   $('rNoPh').innerHTML = noPh.length ? `<b class="or">휴대폰 번호를 아직 못 받은 학생 ${noPh.length}명</b>: ${esc(noPh.map(s => s.name).join(', '))} — OMR에 칠한 번호가 들어오면 자동으로 채워집니다.` : (S.roster.length ? '모든 학생의 휴대폰 번호가 있습니다.' : '');
+  const noPin = S.roster.filter(s => !s.pin);
+  if (noPin.length) $('rNoPh').innerHTML += `<br><b class="or">학부모 번호 뒤 4자리가 없는 학생 ${noPin.length}명</b>: ${esc(noPin.map(s => s.name).join(', '))} — 채점은 쌓입니다. 4자리를 넣고 저장하면 그때부터 리포트가 열립니다.`;
   $('rList').querySelector('tbody').innerHTML = S.roster.map(s => `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td><td>${esc(englishName(s))}${s.en ? '' : ' <span class="muted">자동</span>'}</td><td>${s.phone ? '010-' + esc(phoneText(s.phone)) : '<span class="or">없음</span>'}</td><td>${esc(s.classes.join(', '))}</td><td>${levelOf(s)}${s.grade ? ` <span class="muted">(${s.grade}등급)</span>` : ' <span class="muted">(등급 없음)</span>'}</td><td><button class="sub" data-c="${esc(s.code)}">링크 복사</button></td></tr>`).join('');
 }
 
@@ -1019,7 +1022,8 @@ function initGrade() {
     await S.db.deleteSubmissions([`${t.id}__${code}`]).catch(() => {});
     $('reMsg').textContent = `${st.name} 학생이 '${groupLabel(t.group)} ${t.title}'을(를) 다시 낼 수 있습니다.`;
   };
-  renderSubs();
+  renderSubs(); renderGuests();
+  $('guBox').addEventListener('click', async e => { const b = e.target.closest('button[data-gadd]'); if (!b) return; b.disabled = true; try { await admitGuest(+b.dataset.gadd); } finally { b.disabled = false; } });
   $('subGo').onclick = processSubs;
   $('subTable').addEventListener('click', e => { const im = e.target.closest('img'); if (im) { $('zoom').querySelector('img').src = im.src; $('zoom').classList.add('on'); } });
   $('gRead').onclick = readBatch;
@@ -1082,6 +1086,49 @@ function initGrade() {
     await S.db.deleteDocs('omrHold', [b.dataset.hdel]); S.holds = S.holds.filter(h => h.id !== b.dataset.hdel); renderHolds(); renderBoard();
   });
 }
+// 갑자기 들어온 학생: 명단에 없는 이름의 답안. 지금 읽은 것 + 보류함에 답안째 남겨 둔 것을 이름별로 묶어 맨 위에 알린다.
+function guests() {
+  const by = {}, put = (name, phone, group, testId, src) => {
+    const g = by[name] = by[name] || { name, phone: '', group, tests: new Set(), rows: [], holds: [], img: '' };
+    if (!g.phone && phone8(phone)) g.phone = phone;
+    if (testId) g.tests.add(testId);
+    return g;
+  };
+  for (const r of rows) if (isGuest(r, S.roster)) { const g = put(r.nameRead, r.phone, testOf(r)?.group || r.exam?.group, r.testId); g.rows.push(r); g.img = g.img || r.nameImg; }
+  for (const h of S.holds) if (h.guest && !rows.some(r => isGuest(r, S.roster) && r.nameRead === h.guest && r.testId === h.testId)) put(h.guest, h.phone, S.tests.find(t => t.id === h.testId)?.group, h.testId).holds.push(h);
+  return Object.values(by);
+}
+let guList = [];
+function renderGuests() {
+  guList = guests();
+  $('guBox').hidden = !guList.length;
+  $('guBox').innerHTML = guList.length ? `<div class="sh"><span class="no">${guList.length}</span><h2>명단에 없는 학생이 들어와 있습니다</h2></div>
+    <p class="muted">답안은 버리지 않고 가지고 있습니다. 이름이 맞는지 확인하고 ‘명단에 넣고 채점’을 누르세요. 이름을 잘못 칠한 학생이면 이름을 고쳐 누르면 그 학생 답안으로 들어갑니다.</p>
+    <div class="scroll"><table><thead><tr><th>OMR 이름 칸</th><th>이름</th><th>휴대폰 (010 뒤)</th><th>반</th><th>낸 것</th><th></th></tr></thead><tbody>${guList.map((g, i) => `<tr class="hl"><td>${g.img ? `<img class="namecrop" src="${g.img}" alt="OMR 이름 칸">` : ''}</td>
+      <td><input data-gn="${i}" value="${esc(g.name)}" size="7"></td><td><input data-gp="${i}" value="${esc(phoneText(g.phone))}" size="9" inputmode="numeric" placeholder="안 칠함"></td>
+      <td><select data-gc="${i}">${CLASSES.filter(c => !g.group || GROUP_OF[c] === g.group).map(c => `<option ${c === '연합 토반' ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></td>
+      <td class="tiny">${[...g.tests].map(id => esc(testName(S.tests.find(t => t.id === id) || { title: id }))).join('<br>') || '-'}</td><td><button data-gadd="${i}">명단에 넣고 채점</button></td></tr>`).join('')}</tbody></table></div><p class="msg" id="guMsg"></p>` : '';
+}
+async function admitGuest(i) {
+  const g = guList[i], q = k => $('guBox').querySelector(`[data-${k}="${i}"]`).value;
+  const name = q('gn').replace(/\s/g, ''), cls = q('gc'), d = q('gp').replace(/\D/g, ''), ph = d.length >= 8 ? phone8(d.slice(-8)) : '';
+  if (!/^[가-힣]{2,}$/.test(name)) { $('guMsg').className = 'msg err'; $('guMsg').textContent = '이름을 한글로 정확히 써 주세요.'; return; }
+  if (d && !ph) { $('guMsg').className = 'msg err'; $('guMsg').textContent = '휴대폰 번호는 010 뒤 8자리입니다. 모르면 비워 두세요.'; return; }
+  const cur = await S.db.getRoster(), same = cur.filter(s => s.name.replace(/\s/g, '') === name);
+  if (same.length > 1) { $('guMsg').className = 'msg err'; $('guMsg').textContent = `명단에 ${name} 학생이 두 명 이상입니다. 아래 표에서 학생을 고르세요.`; return; }
+  let st = same[0]; const isNew = !st;
+  if (isNew) { st = { code: 'S' + String(Math.max(0, ...cur.map(s => +s.code.slice(1) || 0)) + 1).padStart(3, '0'), name, classes: [cls], pin: '', phone: '', en: '', morningDays: '', grade: null, token: newToken(), docId: '' }; cur.push(st); }
+  const phOk = ph && !st.phone && !cur.some(s => s.phone === ph); if (phOk) st.phone = ph;
+  S.roster = cur; await S.db.saveRoster(cur); await publishPublic(); if (isNew && GROUP_OF[cls] === '모닝') await syncCrew().catch(() => {});
+  for (const r of g.rows) { r.code = st.code; r.whoPicked = true; if (ph) { r.phone = ph; r.phoneEdited = true; } }
+  // 보류함에 답안째 있던 것은 바로 채점(이미 저장된 답이 있으면 덮어쓰지 않는다)
+  const now = new Date().toISOString(), ok = g.holds.filter(h => h.answers && S.tests.some(t => t.id === h.testId) && !S.results.some(r => r.testId === h.testId && r.code === st.code));
+  if (ok.length) await S.db.saveResults(ok.map(h => ({ testId: h.testId, code: st.code, answers: h.answers, at: h.at || now, late: false, by: 'teacher', src: 'scan', fixes: ['명단에 없던 학생 — 확인하고 넣음'], ...(h.chk ? { chk: [h.chk] } : {}) })));
+  if (ok.length) await S.db.deleteDocs('omrHold', ok.map(h => h.id));
+  await loadAll(); if (ok.length) await rebuildReports(new Set([st.code]));
+  fillRoster(); renderRoster(); renderGrade(); renderTests(); renderHolds();
+  toast(`${name} 학생을 ${isNew ? '명단에 넣었습니다' : '명단에서 찾았습니다'}${ok.length ? ` · ${ok.length}회 채점` : ''}${g.rows.length ? ' · 아래 저장을 누르면 채점됩니다' : ''}`);
+}
 // OMR로 받은 학생 휴대폰 번호를 명단(데이터베이스)에 넣는다. 최신 명단을 다시 읽어 그 위에 번호만 채운다.
 async function savePhones(map) {
   const codes = Object.keys(map); if (!codes.length) return 0;
@@ -1132,7 +1179,7 @@ async function readBatch() {
           const auto = r.exam ? findTest(S.tests, r.exam.group, r.exam.week, r.exam.round) : null;
           const t = auto || (r.exam ? null : fixed);
           if (t && r.offset >= t.answers.length) { raw.push({ name: pg.name, thumb, testId: t.id, err: `${r.sheet}장 답안지인데 ${testName(t)}은(는) ${t.answers.length}문항이라 ${sheetsFor(t.answers.length)}장까지만 있습니다` }); continue; }
-          raw.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map, r.ver), exam: r.exam, testId: t?.id || '', phone: r.phone || '', nameRead: r.name || '', ...matchStudent({ phone: r.phone, name: r.name }, S.roster, t?.group || r.exam?.group), idFlag: r.idFlag || !r.phone || r.sheetFlag, phoneWeak: r.idFlag, sheetFlag: r.sheetFlag,
+          raw.push({ name: pg.name, thumb, nameImg: cropName(pg.canvas, r.map, r.ver), exam: r.exam, testId: t?.id || '', phone: r.phone || '', nameRead: r.name || '', nameOk: !!r.nameOk, ...matchStudent({ phone: r.phone, name: r.name }, S.roster, t?.group || r.exam?.group), idFlag: r.idFlag || !r.phone || r.sheetFlag, phoneWeak: r.idFlag, sheetFlag: r.sheetFlag,
             sheet: r.sheet, offset: r.offset, answers: t ? r.answers.slice(0, t.answers.length - r.offset) : r.answers, flags: (r.flags || []).filter(x => !t || x.n <= t.answers.length) });
         }
       } catch (e) { raw.push({ name: f.name, err: '파일을 열지 못했습니다' }); }
@@ -1143,6 +1190,7 @@ async function readBatch() {
     $('gProg').textContent = `${k}장 읽음${gEmpty ? ` · 빈 쪽 ${gEmpty}장 건너뜀` : ''} · ${((performance.now() - t0) / 1000).toFixed(1)}초`;
   } finally { $('gRead').disabled = false; }
   renderBoard(); renderGrade();
+  if (guList.length) { toast(`명단에 없는 학생 ${guList.length}명이 들어와 있습니다: ${guList.map(g => g.name).join(', ')}`); $('guBox').scrollIntoView({ block: 'start' }); }
 }
 // 여러 장 OMR: 같은 시험·같은 학생의 장들을 한 줄로 합친다. 같은 장이 두 번 나오면 답이 같은지 따로 기록한다.
 function mergeSheets(raw) {
@@ -1202,15 +1250,16 @@ function renderGrade(keepI, keepF) {
   let shown = 0;
   const html = rows.map((r, i) => {
     const is = rowIssues(r, ctx), state = r.skip ? '뺌' : rowState(is), test = testOf(r);
-    const hide = only && !r.skip && state !== '보류' && !is.some(x => x.k === 'otherTest' || x.k === 'storedDiff');
+    const hide = only && !r.skip && state !== '보류' && !is.some(x => ['otherTest', 'storedDiff', 'phoneDiff', 'phoneWeak', 'phoneTaken'].includes(x.k));
     if (!hide) shown++;
     const st = S.roster.find(s => s.code === r.code);
     const sc = test && r.answers && !r.err && !r.void ? scoreOf(test, r.answers) : null;
     const ans = (r.answers || []).map(a => (a == null ? '-' : test?.ox ? (a === 1 ? 'O' : a === 2 ? 'X' : a) : a)).join('');
     const acts = [];
     for (const x of is) {
+      if (x.k === 'phoneWeak') acts.push(`<button class="sub" data-a="ok" data-k="phoneWeak" data-i="${i}">번호 맞음</button>`);
       if (x.k === 'phoneDiff') acts.push(`<button class="sub" data-a="phOld" data-i="${i}">명단 번호가 맞음</button>`, `<button class="sub" data-a="phNew" data-i="${i}">칠한 번호로 바꾸기</button>`);
-      if (['nameDiff', 'nameNear', 'sameName', 'phoneWeak', 'idWeak', 'weak', 'double', 'blank', 'missingPage', 'otherClass', 'storedDiff', 'mostBlank'].includes(x.k) && x.block) acts.push(`<button class="sub" data-a="ok" data-k="${x.k}" data-i="${i}">${{ nameDiff: `${esc(S.roster.find(s => s.code === r.code)?.name || '')} 학생 답안이 맞음`, nameNear: '이 학생 맞음', sameName: '이 학생 맞음', phoneWeak: '번호 맞음', idWeak: '번호 확인함', weak: '흐림 확인함', double: '이중 마킹 확인함(무응답 처리)', blank: '무응답 그대로', missingPage: '없는 장은 무응답으로', otherClass: '이 시험으로 저장', storedDiff: '새 답으로 바꾸기', mostBlank: '읽힌 그대로 채점' }[x.k]}</button>`);
+      if (['nameDiff', 'nameNear', 'sameName', 'idWeak', 'weak', 'double', 'blank', 'missingPage', 'otherClass', 'storedDiff', 'mostBlank'].includes(x.k) && x.block) acts.push(`<button class="sub" data-a="ok" data-k="${x.k}" data-i="${i}">${{ nameDiff: `${esc(S.roster.find(s => s.code === r.code)?.name || '')} 학생 답안이 맞음`, nameNear: '이 학생 맞음', sameName: '이 학생 맞음', phoneWeak: '번호 맞음', idWeak: '번호 확인함', weak: '흐림 확인함', double: '이중 마킹 확인함(무응답 처리)', blank: '무응답 그대로', missingPage: '없는 장은 무응답으로', otherClass: '이 시험으로 저장', storedDiff: '새 답으로 바꾸기', mostBlank: '읽힌 그대로 채점' }[x.k]}</button>`);
       if (x.k === 'dup' && r.dupSame) acts.push(`<button class="sub" data-a="ok" data-k="dup" data-i="${i}">같은 장 — 하나로</button>`);
       if (x.k === 'dup' && !r.dupSame) for (const [sh, vs] of Object.entries(r.variants || {})) if (vs.length > 1) vs.forEach((_, v) => acts.push(`<button class="sub" data-a="pick" data-v="${sh}:${v}" data-i="${i}">${sh}장 ${v + 1}번째 쓰기</button>`));
     }
@@ -1222,7 +1271,7 @@ function renderGrade(keepI, keepF) {
     acts.push(`<button class="sub" data-a="skip" data-i="${i}">${r.skip ? '다시 넣기' : '이 줄 빼기'}</button>`);
     const chip = { 저장: '<span class="st ok">저장</span>', 같음: '<span class="st same">이미 같음</span>', 보류: '<span class="st hold">보류</span>', 뺌: '<span class="st same">뺌</span>' }[state];
     return `<tr class="${state === '보류' ? 'hl' : ''} ${r.skip ? 'skip' : ''}" ${hide ? 'hidden' : ''}><td>${(r.thumbs || [r.thumb]).filter(Boolean).map((th, k) => `<img class="thumb" src="${th}" alt="${esc((r.names || [r.name])[k] || '')}" title="${esc((r.names || [r.name])[k] || '')} — 눌러서 원본 크게">`).join(' ')}${test && r.sheets && sheetsFor(test.answers.length) > 1 ? `<br><span class="muted">${r.sheets.join('·')}장</span>` : ''}</td>
-      <td style="min-width:150px">${r.nameImg ? `<img class="namecrop" src="${r.nameImg}" alt="OMR 이름 칸">` : ''}${st ? `<b>${esc(st.name)}</b> <span class="muted">${esc(st.code)}</span>${r.nameRead && nameDist(r.nameRead, st.name) ? `<br><span class="tiny or">칠한 이름: ${esc(r.nameRead)}</span>` : ''}` : r.err ? '' : `<span class="or tiny">명단에서 못 찾음${r.nameRead ? ` · 칠한 이름: ${esc(r.nameRead)}` : ''}</span>`}</td>
+      <td style="min-width:150px">${r.nameImg ? `<img class="namecrop" src="${r.nameImg}" alt="OMR 이름 칸">` : ''}${st ? `<b>${esc(st.name)}</b> <span class="muted">${esc(st.code)}</span>${r.nameRead && nameDist(r.nameRead, st.name) ? `<br><span class="tiny or">칠한 이름: ${esc(r.nameRead)}</span>` : ''}` : r.err ? '' : `<span class="or tiny">명단에 없음${r.nameRead ? ` · 칠한 이름: ${esc(r.nameRead)}` : ''}</span>`}</td>
       <td style="min-width:260px">${chip}${is.length ? ` <span class="${is.some(x => x.block) ? 'or' : 'muted'} tiny">${esc(is.map(x => x.msg).join(' · '))}</span>` : ''}<div class="acts">${acts.join('')}</div></td>
       <td class="ans">${r.err || r.void ? (r.void ? '<span class="muted">표기 오류 0점</span>' : '') : `<input data-i="${i}" data-f="ans" value="${esc(ans)}">`}</td>
       <td>${sc ? `${sc.raw}/${sc.max}` : ''}</td>
@@ -1241,7 +1290,7 @@ function renderGrade(keepI, keepF) {
   $('gSave').hidden = !rows.length;
   const sm = batchSummary(rows, ctx);
   $('gSave').textContent = `확인된 답안 ${sm.toSave + rows.filter(r => !r.err && sessionTest() && r.testId && r.testId !== sessionTest().id && !r.skip && rowState(rowIssues(r, ctx)) === '저장').length}명 저장하고 리포트 갱신` + (sm.hold ? ` · 보류 ${sm.hold}건은 보류함에 남김` : '');
-  if (keepI == null) renderBoard();
+  if (keepI == null) { renderBoard(); renderGuests(); }
 }
 async function saveGrades() {
   const ctx = gctx(), now = new Date().toISOString();
@@ -1264,7 +1313,7 @@ async function saveGrades() {
   if (clear.length) await S.db.deleteDocs('omrHold', clear);
   const hdocs = hold.map(({ r, is }, k) => {
     const tid = r.testId || (r.exam ? `미등록 ${r.exam.group} ${r.exam.week}-${r.exam.round}` : '시험 미정');
-    return { id: `${tid}__${r.code || `?${now.slice(11, 19).replace(/:/g, '')}-${k}`}`, testId: r.testId || '', code: r.code && !is.some(x => x.k === 'unknownId') ? r.code : '', reason: is.filter(x => x.block).map(x => x.msg).join(' · '), file: (r.names || [r.name]).join(', '), at: now };
+    return { id: `${tid}__${r.code || (isGuest(r, S.roster) && r.testId ? `새-${r.nameRead}${phone8(r.phone)}` : '') || `?${now.slice(11, 19).replace(/:/g, '')}-${k}`}`, testId: r.testId || '', code: r.code && !is.some(x => x.k === 'unknownId') ? r.code : '', reason: is.filter(x => x.block).map(x => x.msg).join(' · '), file: (r.names || [r.name]).join(', '), at: now, ...(isGuest(r, S.roster) && r.testId ? { guest: r.nameRead, phone: phone8(r.phone), answers: (r.answers || []).slice(0, testOf(r).answers.length), ...(is.filter(x => x.block && x.k !== 'unknownId').length ? { chk: is.filter(x => x.block && x.k !== 'unknownId').map(x => x.msg).join(' · ') } : {}) } : {}) };
   });
   if (hdocs.length) await S.db.saveDocs('omrHold', hdocs);
   await loadAll();
@@ -1290,7 +1339,7 @@ function renderHolds() {
   const t = S.tests.find(x => x.id === $('hTest').value);
   const hs = S.holds.filter(h => !t || h.testId === t.id || !h.testId);
   const hist = t ? S.results.filter(r => r.testId === t.id && ((r.hist || []).length || (r.fixes || []).length)) : [];
-  $('hBox').innerHTML = `<h3 style="margin:10px 0 4px">보류함 ${hs.length}건</h3>` + (hs.length ? `<table><thead><tr><th>학생</th><th>사유</th><th>파일</th><th>시각</th><th></th></tr></thead><tbody>${hs.map(h => { const st = S.roster.find(s => s.code === h.code); return `<tr><td>${h.code ? `${esc(h.code)} ${esc(st?.name || '')}` : '<span class="or">식별 불명</span>'}</td><td class="tiny">${esc(h.reason)}</td><td class="tiny">${esc(h.file || '')}</td><td class="tiny">${esc(String(h.at || '').slice(5, 16).replace('T', ' '))}</td><td><button class="sub" data-hdel="${esc(h.id)}" style="min-height:28px;padding:2px 8px">해결됨·지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">없음</p>')
+  $('hBox').innerHTML = `<h3 style="margin:10px 0 4px">보류함 ${hs.length}건</h3>` + (hs.length ? `<table><thead><tr><th>학생</th><th>사유</th><th>파일</th><th>시각</th><th></th></tr></thead><tbody>${hs.map(h => { const st = S.roster.find(s => s.code === h.code); return `<tr><td>${h.code ? `${esc(h.code)} ${esc(st?.name || '')}` : `<span class="or">${h.guest ? `명단에 없음: ${esc(h.guest)}` : '식별 불명'}</span>`}</td><td class="tiny">${esc(h.reason)}</td><td class="tiny">${esc(h.file || '')}</td><td class="tiny">${esc(String(h.at || '').slice(5, 16).replace('T', ' '))}</td><td><button class="sub" data-hdel="${esc(h.id)}" style="min-height:28px;padding:2px 8px">해결됨·지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">없음</p>')
     + `<h3 style="margin:14px 0 4px">변경 이력 ${hist.length}명</h3>` + (hist.length ? `<table><thead><tr><th>학생</th><th>지금 답</th><th>이전</th></tr></thead><tbody>${hist.map(r => `<tr><td>${esc(r.code)} ${esc(S.roster.find(s => s.code === r.code)?.name || '')}</td><td class="tiny">${esc((r.answers || []).map(a => a ?? '-').join(''))}${(r.fixes || []).length ? `<br><span class="muted">${esc(r.fixes.join(' · '))}</span>` : ''}</td><td class="tiny">${(r.hist || []).map(h => `${esc(String(h.at || '').slice(5, 16).replace('T', ' '))} ${esc((h.answers || []).map(a => a ?? '-').join(''))} <span class="muted">(${esc(h.why || '')})</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">없음</p>');
 }
 

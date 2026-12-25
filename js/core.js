@@ -461,8 +461,10 @@ export function parseRoster(text, old = []) {
     const classes = (p[2] || '').split(/[\/+·]/).map(x => x.trim()).filter(Boolean)
       .map(c => CLASSES.find(k => k === c || k.replace(/\s/g, '') === c.replace(/\s/g, '') || (c === '상산' && k === '상산고반') || (c === '목반' && k === '연합 목반') || (c === '토반' && k === '연합 토반') || (c === '모닝' && k === '모닝크루') || (/^(예비고1|매운맛?|매운맛반|매운맛 ?모의고사반|강남 ?매운맛)/.test(c.replace(/\s/g, '')) && k === '예비고1 매운맛반')) || '?' + c);
     if (classes.some(c => c.startsWith('?'))) errs.push(`${i + 1}째 줄: 반 이름 '${classes.find(c => c.startsWith('?')).slice(1)}'`);
-    const pin = (p[3] || '').replace(/\D/g, '');
-    if (pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
+    // 비워도 저장된다(갑자기 들어온 학생). 넣기 전에는 그 학생 리포트가 만들어지지 않는다. 이미 있던 번호는 비워도 남긴다.
+    let pin = (p[3] || '').replace(/\D/g, '');
+    if (!pin && prev[code]?.pin && prev[code].name === (p[1] || '')) pin = prev[code].pin;
+    if (pin && pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
     let phone = '', en = '', days = '', grade = null;
     for (const f of p.slice(4)) {
       if (!f) continue;

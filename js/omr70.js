@@ -72,6 +72,8 @@ export function matchStudent({ phone, name }, roster, group) {
   const near = inG.filter(s => nameDist(s.name, name) === 1);
   return near.length === 1 ? { code: near[0].code, how: 'near' } : { code: '', how: '' };
 }
+// 명단에 없는 이름으로 들어온 답안(갑자기 들어온 학생). 자동으로 등록하지 않고 선생님께 알린다.
+export const isGuest = (row, roster) => !row.err && !row.skip && !row.void && !!row.nameRead && row.how !== 'same' && !roster.some(s => s.code === row.code);
 export const phone8 = p => (/^\d{8}$/.test(String(p || '')) ? String(p) : '');
 const pt = p => `010-${p.slice(0, 4)}-${p.slice(4)}`;
 
@@ -99,18 +101,18 @@ export function rowIssues(row, ctx) {
   if (!st) {
     const who = [nm && `이름 ${nm}`, ph && `번호 ${pt(ph)}`].filter(Boolean).join(', ');
     out.push({ k: 'unknownId', msg: row.how === 'same' ? `학생 식별 불명 — '${nm}' 학생이 두 명 이상. 학생을 고르세요`
-      : who ? `학생 식별 불명 — 명단에 없음(${who}). 학생을 고르거나 명단에 먼저 넣으세요` : '학생 식별 불명 — 이름도 휴대폰 번호도 읽지 못함. 이름 칸 보고 학생을 고르세요', block: true });
+      : who ? `명단에 없는 학생이 들어와 있습니다 — ${who}. 위 알림에서 이름을 확인하고 명단에 넣으면 바로 채점됩니다(다른 학생이면 고르세요)` : '학생 식별 불명 — 이름도 휴대폰 번호도 읽지 못함. 이름 칸 보고 학생을 고르세요', block: true });
   } else {
     if (!(st.classes || []).some(c => GROUP_OF[c] === t.group)) add('otherClass', '이 반 학생이 아님 — 다른 반 OMR인지 확인');
     const named = nm && nameDist(nm, st.name) <= 1;
     if (st.phone) {
       if (!ph) add('phoneBlank', '번호를 안 칠함 — 명단에 있는 번호를 씀', false);
-      else if (ph !== st.phone) add('phoneDiff', `칠한 번호 ${pt(ph)}가 명단 번호 ${pt(st.phone)}와 다름 — 어느 쪽이 맞는지 고르세요`);
-    } else if (!ph) add('noPhone', '휴대폰 번호가 없음 — 학생에게 받아 오른쪽 칸에 넣으세요');
+      else if (ph !== st.phone) add('phoneDiff', `칠한 번호 ${pt(ph)}가 명단 번호 ${pt(st.phone)}와 다름 — 채점은 함. 번호가 바뀌었으면 ‘칠한 번호로 바꾸기’`, false);
+    } else if (!ph) add('noPhone', '번호를 안 칠함 — 채점은 함. 나중에 받기', false);
     else {   // 처음 받은 번호 → 저장할 때 명단에 넣는다
       const own = roster.find(s => s.phone === ph && s.code !== st.code), twin = rows.find(x => x !== row && !x.skip && !x.err && x.code && x.code !== st.code && phone8(x.phone) === ph);
-      if (own || twin) out.push({ k: 'phoneTaken', msg: `칠한 번호 ${pt(ph)}는 ${(own || roster.find(s => s.code === twin.code) || {}).name || '다른 학생'} 번호와 같음 — 번호를 고치세요`, block: true });
-      else if (row.phoneWeak && !row.phoneEdited) add('phoneWeak', `새 번호 ${pt(ph)} — 흐린 칸이 있음. 맞는지 확인`);
+      if (own || twin) out.push({ k: 'phoneTaken', msg: `칠한 번호 ${pt(ph)}는 ${(own || roster.find(s => s.code === twin.code) || {}).name || '다른 학생'} 번호와 같음 — 채점은 하고 번호는 저장 안 함`, block: false });
+      else if (row.phoneWeak && !row.phoneEdited) add('phoneWeak', `새 번호 ${pt(ph)} — 흐려서 저장 안 함. 맞으면 ‘번호 맞음’`, false);
       else add('newPhone', `새 번호 ${pt(ph)} — 명단에 저장`, false);
     }
     if (nm && !named && !row.whoPicked) add('nameDiff', `이름은 '${nm}'(으)로 칠했는데 번호는 ${st.name} 학생 — 누구 답안인지 확인`);
@@ -151,6 +153,8 @@ export function phonesToSave(rows, roster) {
   for (const r of rows) {
     const st = roster.find(s => s.code === r.code), ph = phone8(r.phone);
     if (!st || !ph || r.void || st.phone === ph) continue;
+    if (r.phoneWeak && !r.phoneEdited && !(r.ok || {}).phoneWeak) continue;                       // 흐린 번호는 확인한 것만
+    if (rows.some(x => x !== r && x.code && x.code !== r.code && phone8(x.phone) === ph)) continue;   // 두 학생이 같은 번호를 칠함
     if (!st.phone || r.usePhone) if (!roster.some(s => s.phone === ph && s.code !== st.code)) out[st.code] = ph;
   }
   return out;
@@ -166,7 +170,7 @@ export function batchSummary(rows, ctx) {
   const mine = rows.map((r, i) => ({ r, is: issues[i] })).filter(x => (!x.r.err || x.r.void) && (!session || x.r.testId === session.id));
   const other = rows.filter(r => !r.err && session && r.testId && r.testId !== session.id).length;
   const has = k => mine.filter(x => x.is.some(i => i.k === k)).length;
-  const codes = new Set(mine.filter(x => x.r.code && !x.is.some(i => i.k === 'unknownId')).map(x => x.r.code));
+  const codes = new Set(mine.filter(x => !x.is.some(i => i.k === 'unknownId')).map(x => x.r.code).filter(Boolean));
   return {
     pages, unread, otherTest: other, noTest: rows.filter((r, i) => issues[i].some(x => x.k === 'noTest')).length,
     sheets: mine.reduce((a, x) => a + ((x.r.names || [x.r.name]).length || 1), 0),

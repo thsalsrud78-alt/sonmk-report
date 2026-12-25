@@ -115,7 +115,7 @@ function sheetSVG({ group, week, round, code, name, phone, sheet = 1, rowTag = '
   // 유의 사항
   const notes = [
     '컴퓨터용 사인펜으로만 칠합니다. 연필·볼펜은 읽히지 않습니다.',
-    nmChars.length && digits ? '이름과 번호가 미리 칠해져 있습니다. 내 것인지 확인합니다.' : '<tspan font-weight="800" fill="#B83F0E">이름과 휴대폰 번호를 꼭 칠합니다. 빠지면 채점되지 않습니다.</tspan>',
+    nmChars.length && digits ? '이름과 번호가 미리 칠해져 있습니다. 내 것인지 확인합니다.' : '<tspan font-weight="800" fill="#B83F0E">이름과 휴대폰 번호를 꼭 칠합니다. 이름이 없으면 채점되지 않습니다.</tspan>',
     '이름은 한 글자씩 자음·모음·받침 순서로 칠합니다. 받침이 없으면 비웁니다.',
     '칸을 꽉 채웁니다. 고칠 때는 수정테이프로 완전히 덮습니다.',
     '문항 수만큼 칠합니다(15문항이면 1~15번). O/X는 ①=O, ②=X.',
