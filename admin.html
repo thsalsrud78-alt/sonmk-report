@@ -1545,7 +1545,7 @@ function renderAtt() {
   $('aTable').querySelector('thead').innerHTML = `<tr><th>번호</th><th>이름</th>${weeks.map(w => `<th>${w}주차 <span style="font-weight:400">(${g === '매운' ? '모의 + 주간지 5일' : `${per}${g === '모닝' ? '일' : '회'}`})</span></th>`).join('')}<th>${g === '매운' ? '주간지 전체' : '전체'}</th></tr>`;
   $('aTable').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.s.code)}</td><td>${esc(r.s.name)}${g === '모닝' && r.s.morningDays ? ` <span class="muted">${esc(r.s.morningDays)}</span>` : ''}</td>${r.ws.map(x => `<td class="wk ${x.due && x.got < x.due ? 'hlc' : ''}"><b>${g === '매운' ? '주간지 ' : ''}${x.got}/${x.due}</b><div class="mk">${x.x.cells.map(c => `${g === '매운' && +c.round === 1 ? '<span class="muted">모의</span>' : ''}<span class="${c.state === 'none' ? 'muted' : MARKS[c.state][1]}" title="${esc(roundName(g, x.w, c.round))}">${c.state === 'none' ? '·' : MARKS[c.state][0]}</span>${g === '매운' && +c.round === 1 ? '<span class="muted"> | </span>' : ''}`).join('')}</div></td>`).join('')}<td><b>${esc(r.sum)}</b></td></tr>`).join('')
     || `<tr><td colspan="3" class="muted">이 반 학생이나 시험이 아직 없습니다.</td></tr>`;
-  $('aLitBox').hidden = !['상산', '연합'].includes(g);
+  $('aLitBox').hidden = g !== '상산';   // 개념어 앱은 상산고반만
   if (!$('aLitBox').hidden) renderLit();
 }
 // 문학 개념어 앱 기록: 학생마다 영수증 자리의 lit_ 기록을 읽는다

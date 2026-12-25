@@ -155,7 +155,7 @@ body.k .msg.ok{color:#127a5a}
 <p class="cheer">많이 틀려도 괜찮아요. <b>지금 알아 가면 돼요.</b><br>틀린 선지는 꼭 다시 보기 — <b>어디서 낚였는지!</b></p>
 <div class="nick" id="nickBox"><label for="nick">이름</label><input id="nick" maxlength="12" placeholder="이름 또는 별명" autocomplete="nickname"></div>
 <p class="msg" id="who" hidden></p>
-<div class="ctabs" role="group" aria-label="반 고르기"><button data-c="S">상산고<br>문학반</button><button data-c="T">독서+문학<br>목요일반</button><button data-c="U">독서+문학<br>토요일반</button></div>
+<div class="ctabs" role="group" aria-label="반 고르기" hidden><button data-c="S">상산고<br>문학반</button></div>
 <div class="weeks" id="weeks"></div>
 <p class="how">주차는 그 주 수업이 시작될 때 열립니다. 키보드: 숫자 1~5로 조각, 0으로 모두 맞음, Enter로 다음.</p>
 <p class="msg" id="homeMsg"></p>
@@ -256,7 +256,7 @@ async function whoAmI() {
     const db = await store(); ME = await db.getStudent(TOKEN);
     if (!ME) { $('who').hidden = false; $('who').className = 'msg err'; $('who').textContent = '링크를 확인하지 못했어요. 풀 수는 있지만 기록은 쌓이지 않아요.'; return; }
     const g = ME.groups || [];
-    ALLOWED = [...(g.includes('상산') ? ['S'] : []), ...(g.includes('연합') ? ['T', 'U'] : [])];
+    ALLOWED = g.includes('상산') ? ['S'] : [];   // 개념어 앱은 상산고반만
     if (ALLOWED.length && !ALLOWED.includes(cls)) { cls = ALLOWED[0]; ls.set('cls', cls); }
     document.querySelectorAll('.ctabs button').forEach(b => { b.hidden = ALLOWED.length > 0 && !ALLOWED.includes(b.dataset.c); });
     if (ALLOWED.length === 1) document.querySelector('.ctabs').hidden = true;
@@ -271,7 +271,7 @@ async function whoAmI() {
 }
 
 // ---------- 학생 화면
-let cls = ls.get('cls', 'S'), cur = 0, qs = [], i = 0, score = 0, combo = 0, right = 0, wrong = [], t0 = 0, raf = 0, lock = true;
+let cls = 'S', cur = 0, qs = [], i = 0, score = 0, combo = 0, right = 0, wrong = [], t0 = 0, raf = 0, lock = true;
 const preview = () => location.hash === '#preview';
 const isOpen = (c, k) => preview() || new Date() >= new Date(CLASSES[c].open[k]);
 function show(id) { for (const s of ['home', 'play', 'res', 'admin']) $(s).hidden = s !== id; scrollTo(0, 0); }

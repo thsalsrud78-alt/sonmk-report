@@ -223,7 +223,7 @@ async function initUpload() {
   const db = await store();
   const me = await db.getStudent(token).catch(() => null);
   if (!me) return;
-  if (me.groups.includes('상산') || me.groups.includes('연합')) { const q = $('litGo'); q.href = 'lit.html' + location.hash; q.hidden = false; }
+  if (me.groups.includes('상산')) { const q = $('litGo'); q.href = 'lit.html' + location.hash; q.hidden = false; }
   if (me.groups.includes('모닝')) { const q = $('quizGo'); q.href = 'quiz.html' + location.search + location.hash; q.hidden = false; }
   const LBL = { 모닝: '모닝크루', 상산: '상산고 문학반', 연합: '독서+문학반', 매운: '예비고1 매운맛반' };
   const tests = (await Promise.all(me.groups.map(g => db.listOpen(g).then(ts => ts.map(t => ({ ...t, group: g, label: `${LBL[g]} ${t.title}` }))).catch(() => [])))).flat();
@@ -540,7 +540,6 @@ function render(r) {
     parts.push(`<section class="sec">${head('독서+문학반 · 데일리 모의고사')}
       <div class="kv"><div><div class="l">최근 회차</div><div class="big">${lt ? `${lt.right}<span style="font-size:16px">/${lt.total}</span>` : '-'}</div></div><div><div class="l">누적 ${u.tests.length}회 평균 정답률</div><div class="big">${avgPct(u.tests) ?? '-'}<span style="font-size:16px">${avgPct(u.tests) == null ? '' : '%'}</span></div></div></div>
       ${attGrid(u.grid, u.per, u.weeksN, '과제 제출')}
-      ${litBlock((r.classes || []).includes('연합 토반') ? ['U', 'T'] : ['T', 'U'])}
       ${chart(u.tests)}
       ${rounds(u.tests, '회차')}
       <h3 style="font-size:15px;margin:16px 0 4px">난도별 정답률</h3>${bars(u.byDiff.filter(d => d.tried), 'diff')}
