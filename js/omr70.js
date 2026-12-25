@@ -1,6 +1,6 @@
 // 방학 70명 OMR 운영 — 수업 후 일괄 채점의 예외 분류 · 출석(결시/미제출) · 누적 오답 · 문자 도우미용 내보내기 · 백업
 // 화면 없이 계산만 한다(관리 화면 admin.html이 부른다). 학생 이름·연락처는 내보내기에 넣지 않는다.
-import { grade, testName, ansText, AREA_OF, AREA_NAME, GROUP_OF, GROUP_LABEL } from './core.js';
+import { grade, testName, ansText, AREA_OF, AREA_NAME, GROUP_OF, GROUP_LABEL, beforeStart } from './core.js';
 
 // ---------------------------------------------------------------- 점수(배점)
 // 배점이 없으면 1문항 1점. 정답이 없는(무효) 문항은 0점·만점에서 뺀다.
@@ -36,12 +36,13 @@ export function rollCall(test, roster, results, roll = {}, holds = []) {
     else if (r && isConfirmed(r)) { status = '확정'; if (absent.has(s.code)) why = '결시로 표시됐지만 답안이 있음'; }
     else if (r) { status = '확인 대기'; why = (r.chk || []).join(' · '); }
     else if (absent.has(s.code)) status = '결시';
+    else if (beforeStart(s, test.date)) { status = '수강 전'; why = `${s.start}부터 수강`; }
     else { status = '미제출'; why = '답안 없음 — 결시인지 누락인지 확인'; }
     return { code: s.code, s, status, why, r: r || null };
   });
 }
 export function rollCount(list) {
-  const c = { 학생: list.length, 확정: 0, '확인 대기': 0, 보류: 0, 결시: 0, 미제출: 0 };
+  const c = { 학생: list.length, 확정: 0, '확인 대기': 0, 보류: 0, 결시: 0, 미제출: 0, '수강 전': 0 };
   for (const x of list) c[x.status]++;
   return c;
 }
@@ -238,6 +239,7 @@ export function buildSendPack({ tests, roster, results, rolls = {}, holds = [], 
   for (const t of tests) {
     const roll = rollCall(t, roster, results, rolls[t.id] || {}, holds);
     for (const x of roll) {
+      if (x.status === '수강 전') continue;
       const base = `SMK-${t.id}-${x.code}`.replace(/[^0-9A-Za-z가-힣_-]/g, '');
       const meta = { 학생코드: x.code, 반: GROUP_LABEL[t.group] || t.group, 시험일: t.date || '', 교재: t.book || '', 회차: testName(t) };
       if (x.status !== '확정') { held.push({ ...meta, 사유: x.status + (x.why ? ` — ${x.why}` : '') }); continue; }

@@ -114,7 +114,19 @@ export function weekdayKo(date) {
   const d = new Date(date + 'T00:00:00');
   return '일월화수목금토'[d.getDay()];
 }
+// 수강 시작일(명단의 '1/18부터')보다 앞선 날인가 — 그 전 시험·과제는 결석·미제출로 세지 않는다
+export const beforeStart = (student, date) => !!(student.start && date && date < student.start);
+// '1/18부터' · '2027-01-18부터' → 2027-01-18. 연도를 안 쓰면 오늘과 가장 가까운 해. 없는 날짜면 ''
+export function parseStart(f, now = new Date()) {
+  const m = String(f || '').replace(/\s/g, '').match(/^(?:(\d{4})[-./년])?(\d{1,2})[-./월](\d{1,2})일?(?:부터|시작)(?:수강)?$/);
+  if (!m) return null;
+  const iso = y => { const d = new Date(y, m[2] - 1, +m[3]); return d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? localDate(d) : ''; };
+  if (m[1]) return iso(+m[1]);
+  const y = now.getFullYear();
+  return [y - 1, y, y + 1].map(iso).filter(Boolean).sort((a, b) => Math.abs(new Date(a) - now) - Math.abs(new Date(b) - now))[0] || '';
+}
 export function attendsOn(student, date) {
+  if (beforeStart(student, date)) return false;
   const d = String(student.morningDays || '');
   if (!d || /월\s*~\s*금/.test(d)) return true;   // 비어 있으면 월~금
   return d.includes(weekdayKo(date));
@@ -183,8 +195,9 @@ export function attendanceGrid(student, group, tests, results) {
   const ts = tests.filter(t => t.group === group).sort(byWR);
   return ts.map(t => {
     const r = mine[t.id], due = group === '모닝' ? '' : t.due || '';
-    let state = r ? (r.late ? 'late' : 'done') : group === '모닝' && !attendsOn(student, t.date) ? 'off' : isMissed(t.date, due) ? 'miss' : 'todo';
-    return { ...(due ? { due } : {}), id: t.id, week: t.week || null, round: t.round || null, title: testName(t), date: t.date, state };
+    const pre = !r && beforeStart(student, t.date);
+    let state = r ? (r.late ? 'late' : 'done') : pre || (group === '모닝' && !attendsOn(student, t.date)) ? 'off' : isMissed(t.date, due) ? 'miss' : 'todo';
+    return { ...(due ? { due } : {}), id: t.id, week: t.week || null, round: t.round || null, title: testName(t), date: t.date, state, ...(pre ? { pre: true } : {}) };
   });
 }
 
@@ -212,7 +225,7 @@ export const LEVELS = {
 // 학생 한 명의 리포트. results: 이 학생의 결과, st: itemStats(전체 시험, 전체 결과)
 export function buildReport(student, tests, results, st = {}, weekly = [], settings = {}) {
   const byId = Object.fromEntries(tests.map(t => [t.id, t]));
-  const rep = { name: student.name, classes: student.classes, updated: localDate() };
+  const rep = { name: student.name, classes: student.classes, updated: localDate(), ...(student.start ? { start: student.start } : {}) };
   const mine = results.filter(r => byId[r.testId]).map(r => ({ r, t: byId[r.testId], g: grade(byId[r.testId], r.answers) }))
     .sort((a, b) => (a.t.date || '').localeCompare(b.t.date || '') || a.t.title.localeCompare(b.t.title));
   const groups = new Set(student.classes.map(c => GROUP_OF[c]));
@@ -465,12 +478,15 @@ export function parseRoster(text, old = []) {
     let pin = (p[3] || '').replace(/\D/g, '');
     if (!pin && prev[code]?.pin && prev[code].name === (p[1] || '')) pin = prev[code].pin;
     if (pin && pin.length !== 4) errs.push(`${i + 1}째 줄: 학부모 번호 뒤 4자리`);
-    let phone = '', en = '', days = '', grade = null;
+    let phone = '', en = '', days = '', grade = null, start = '';
     for (const f of p.slice(4)) {
       if (!f) continue;
       const d = f.replace(/\D/g, '');
       const gm = f.replace(/\s/g, '').match(/^([1-9])등급$/);
-      if (gm) grade = +gm[1];
+      const sd = parseStart(f);
+      if (sd) start = sd;
+      else if (sd === '') errs.push(`${i + 1}째 줄: 수강 시작일 '${f}'`);
+      else if (gm) grade = +gm[1];
       else if (/[A-Za-z]/.test(f)) en = f.replace(/[^A-Za-z\s-]/g, '').replace(/\s+/g, ' ').trim();
       else if (d.length === 8 || (d.length === 11 && d.startsWith('010'))) phone = d.slice(-8);
       else if (/^[월화수목금토일\s·\/]+$/.test(f)) days = f;
@@ -482,7 +498,7 @@ export function parseRoster(text, old = []) {
     if (out.some(s => s.code === code)) errs.push(`${i + 1}째 줄: 번호 ${code} 중복`);
     if (phone && out.some(s => s.phone === phone)) errs.push(`${i + 1}째 줄: 휴대폰 번호 중복(${out.find(s => s.phone === phone).name})`);
     const o = prev[code];
-    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, grade, token: o?.token || newToken(), docId: o?.docId || '' });
+    out.push({ code, name: p[1] || '', classes: classes.filter(c => !c.startsWith('?')), pin, phone, en, morningDays: days, grade, ...(start ? { start } : {}), token: o?.token || newToken(), docId: o?.docId || '' });
   });
   return { students: out, errs };
 }

@@ -25,12 +25,14 @@ export function compute(cfg, studs, now) {
   const rows = studs.map(s => {
     const days = s.days && s.days.length ? s.days : [1, 2, 3, 4, 5];
     const recs = s.recs || {};
-    const assigned = sched.filter(d => days.includes(d.wd)), n = assigned.length;
+    // 수강 시작일 전 회차는 쉬는 날처럼 뺀다(cfg.starts: 게임 아이디 → {from, days})
+    const from = cfg.starts?.[s.id]?.from || '', on = d => days.includes(d.wd) && d.date >= from;
+    const assigned = sched.filter(on), n = assigned.length;
     const pa = n ? cfg.attendTotal / n : 0, pc = n ? cfg.correctTotal / n : 0, ps = n ? cfg.speedTotal / n : 0;
     const r = { sid: s.id, nick: s.nick || '', avatar: s.avatar || '', days, daysLabel: daysLabel(days), assignedCount: n,
       attPts: 0, corPts: 0, spdPts: 0, badgePts: 0, attended: 0, passed: 0, correctSum: 0, qSum: 0, perAtt: pa, perCor: pc, perSpd: ps, dayPts: {} };
     r.stamps = sched.map(d => {
-      const mine = days.includes(d.wd), rec = recs[keyOf(d.date)];
+      const mine = on(d), rec = recs[keyOf(d.date)];
       const st = !mine ? 'off' : rec ? 'done' : over(d.date) ? 'missed' : d.date === now.date ? 'today' : 'upcoming';
       if (mine && rec) {
         const c = pc * (rec.t ? rec.c / rec.t : 0), sp = ps * (Number(rec.sp) || 0);

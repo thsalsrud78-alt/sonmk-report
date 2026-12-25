@@ -307,7 +307,7 @@ function stateFor() {
   const rec = me.todayRec, q = day ? quizCache[day.round] : undefined;
   const t = { date: now.date, round: day?.round || null, title: day?.title || '', qCount: q && q.qs ? q.qs.length : 0, status: '' };
   if (!day) t.status = !first ? 'none' : now.date < first ? 'before' : now.date > last ? 'ended' : 'noclass';
-  else if (!me.days.includes(day.wd)) t.status = 'off';
+  else if (me.stamps.find(s => s.date === day.date)?.status === 'off') t.status = 'off';
   else if (rec) t.status = 'done';
   else if (now.time < CFG.openTime || q === 'locked') t.status = 'notopen';
   else if (now.time > CFG.closeTime) t.status = 'closed';
@@ -375,7 +375,7 @@ function todayCard(t) {
     before: ['곧 시작해요!', nx],
     ended: ['4주 완주 챌린지가 끝났어요', '정말 수고 많았어요! 아래에서 내 기록을 확인해요.'],
     noclass: ['오늘은 퀴즈가 없는 날', nx],
-    off: ['오늘은 내 수강 요일이 아니에요', `쉬어도 점수는 공평하게 계산돼요. ${nx}`],
+    off: ['오늘은 내 수업이 없는 날이에요', `쉬어도 점수는 공평하게 계산돼요. ${nx}`],
     notopen: [`${CFG.openTime}에 열려요`, '읽기 자료를 미리 읽어 두면 스피드 점수를 노릴 수 있어요!'],
     closed: ['오늘 퀴즈는 마감됐어요', `${CFG.closeTime}까지였어요. ${nx}`],
     loading: ['퀴즈를 불러오는 중…', ''],
@@ -407,7 +407,7 @@ function stampBoard(me) {
         : s.status === 'off' ? '<span class="st off">쉼</span>' : `<span class="st ${s.status}">${dd}</span>`;
     }
   }
-  return h + '</div><div class="legend"><span>★ 출석</span><span>점선: 놓친 날</span><span>쉼: 수강 요일 아님</span></div>';
+  return h + '</div><div class="legend"><span>★ 출석</span><span>점선: 놓친 날</span><span>쉼: 수업 없는 날</span></div>';
 }
 function rankList() {
   const me = S.me, inTop = S.top.some(x => x.me);
@@ -527,7 +527,7 @@ function renderResult(fresh, maxCombo) {
 function renderBoard() {
   const now = nowInfo(), B = compute(CFG, STUDS, now), day = B.sched.find(d => d.date === now.date);
   const rows = B.sorted.filter(r => r.nick), k = speedKing(B);
-  const target = day ? (CFG.dayCount?.[day.wd] || B.rows.filter(r => r.days.includes(day.wd)).length) : 0, done = B.rows.filter(r => r.todayRec).length;
+  const target = day ? ((CFG.dayCount?.[day.wd] || 0) - Object.values(CFG.starts || {}).filter(v => v.from > day.date && v.days.includes(day.wd)).length || B.rows.filter(r => r.days.includes(day.wd)).length) : 0, done = B.rows.filter(r => r.todayRec).length;
   const pod = [rows[1], rows[0], rows[2]].map((r, i) => r ? `<div class="pd p${[2, 1, 3][i]}"><span class="av">${r.avatar || '🐣'}</span><span class="nk">${esc(r.nick)}</span><span class="sc">${r.totalShown}점</span><div class="blk">${[2, 1, 3][i]}</div></div>` : '<div class="pd"></div>').join('');
   const hm = now.time;
   document.body.className = 'board';

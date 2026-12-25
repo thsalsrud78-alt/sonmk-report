@@ -242,6 +242,7 @@ async function initUpload() {
       const gd = GRADED[t.id];   // 리포트(확인 번호로 연 뒤)에 있는 기록 — 종이 OMR 채점 포함
       const st = rc ? `<b class="ok-t">✓ 제출 완료</b><div class="w">${esc(when(rc.at))}${isLate(t, rc.at) ? ' · 늦은 제출' : ''}</div>`
         : gd === 'done' || gd === 'late' ? `<b class="ok-t">✓ 채점 완료</b><div class="w">${gd === 'late' ? '늦은 제출' : '종이 OMR 등'}</div>`
+        : gd === 'pre' ? '<span class="muted">– 수강 시작 전</span>'
         : gd === 'off' ? '<span class="muted">– 수업 요일 아님</span>'
         : !LAST_REP ? `<span class="muted">사진 제출 없음<div class="w">종이로 낸 것은 확인 번호를 넣으면 보입니다</div></span>`
         : over ? '<span class="or">마감 지남 · 미제출</span>' : `<span class="muted">미제출${t.due ? `<div class="w">마감 ${esc(t.due.slice(5).replace('-', '/').replace('T', ' '))}</div>` : ''}</span>`;
@@ -495,13 +496,13 @@ function attGrid(grid, per, weeksN, word, group) {
   }
   return `<h3 style="font-size:15px;margin:16px 0 0">${word} 한눈에 <span class="muted" style="font-weight:400">${gotAll}/${dueAll}${unit}${lateAll ? ` · 늦음 ${lateAll}` : ''}</span></h3>
     <div class="weeks">${rows.join('')}</div>
-    <p class="attkey">✓ ${word === '출석' ? '출석(시험 제출)' : '제출·채점'} · 제출 방금 올림(반영 대기) · 늦음 마감 뒤 · ✗ 미제출 · – 수업 요일 아님 · 빈칸 예정</p>`;
+    <p class="attkey">✓ ${word === '출석' ? '출석(시험 제출)' : '제출·채점'} · 제출 방금 올림(반영 대기) · 늦음 마감 뒤 · ✗ 미제출 · – ${(grid || []).some(x => x.pre) ? '수강 시작 전' : '수업 요일 아님'} · 빈칸 예정</p>`;
 }
 
 function render(r) {
   LAST_REP = r;
   GRADED = {};
-  for (const sec of [r.sangsan, r.union, r.morning, r.spicy]) for (const c of (sec?.grid || [])) GRADED[c.id] = c.state;
+  for (const sec of [r.sangsan, r.union, r.morning, r.spicy]) for (const c of (sec?.grid || [])) GRADED[c.id] = c.pre ? 'pre' : c.state;
   if (REFILL) REFILL();
   const parts = [];
   parts.push(`<h1>${esc(r.name)} 학생</h1><p class="muted">${esc((r.classes || []).join(' · '))} · ${esc(r.updated)} 갱신</p>`);
@@ -620,12 +621,14 @@ function litBlock(order) {
   let opened = 0, doneW = 0;
   const cells = W.map((w, k) => {
     const mine = all.filter(x => x.week === k + 1), open = now >= new Date(C.open[k]);
-    if (open) opened++;
+    const pre = !mine.length && !!LAST_REP?.start && String(C.open[k]).slice(0, 10) < LAST_REP.start;   // 수강 시작 전 주차는 세지 않는다
+    if (open && !pre) opened++;
     if (mine.length) {
       doneW++;
       const best = mine.reduce((a, x) => (x.right / (x.total || 1) > a.right / (a.total || 1) ? x : a));
       return `<div class="done" title="${esc(w[0])} · ${mine.length}번 풂"><b>${k + 1}주</b>${best.right}/${best.total}${mine.length > 1 ? `<br><span style="font-size:10.5px">${mine.length}번</span>` : ''}</div>`;
     }
+    if (pre) return `<div class="off" title="수강 시작 전"><b>${k + 1}주</b>–</div>`;
     return `<div class="${open ? 'miss' : 'todo'}" title="${esc(w[0])}"><b>${k + 1}주</b>${open ? '✗' : ''}</div>`;
   });
   const last = all.slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).pop();
